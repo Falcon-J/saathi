@@ -1,6 +1,6 @@
 // Home and the task pane, driven by a real agent key through the same SQL functions /mcp calls.
 import { expect, test, type Page } from "@playwright/test"
-import { signInLink, sql } from "./helpers"
+import { resetDemo, signInLink, sql } from "./helpers"
 
 const email = `home-${Date.now()}@example.com`
 const key = "sk_live_" + Array.from({ length: 32 }, () => "abcdefghijkmnpqrstuvwxyzABCDEFGH23456789"[Math.floor(Math.random() * 40)]).join("")
@@ -19,6 +19,7 @@ test.beforeAll(async ({ browser }) => {
   await page.getByRole("button", { name: "Email me a link" }).click()
   await page.goto(await signInLink(email, sent))
   await expect(page).toHaveURL(/\/home/)
+  await resetDemo(email)
   // Give the demo agent a key, then let it hand back proof on SAA-1.
   sql(`insert into app.agent_keys (agent_id, hash, last4)
        select a.id, app.key_hash('${key}'), right('${key}', 4) from app.agents a
@@ -57,7 +58,7 @@ test("Approve waits 5 s so Undo can cancel it, then unlocks what waited", async 
   expect(status(1)).toBe("review")
 
   // Leaving inside the 5 s still saves: the page sends it with keepalive as it unloads.
-  await page.getByRole("button", { name: "Approve" }).click()
+  await page.getByRole("complementary", { name: "Task detail" }).getByRole("button", { name: /^Approve/ }).click()
   await page.reload()
   await expect.poll(() => status(1), { timeout: 10_000 }).toBe("done")
   expect(status(2)).toBe("ready")

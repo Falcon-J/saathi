@@ -37,9 +37,10 @@ test("the email link signs you up once, and signs you in after that", async ({ p
   await page.goto(await requestLink(page, email))
   await expect(page.getByRole("button", { name: /^SAA-1, Fix the typo in README/ })).toBeVisible()
   expect(workspacesOf(email)).toBe("1")
-  expect(sql(`select string_agg(t.title || ':' || t.status, ', ' order by t.number) from app.tasks t
+  // Opening Home starts the demo agent on SAA-1, which hands back proof.
+  await expect.poll(() => sql(`select string_agg(t.title || ':' || t.status, ', ' order by t.number) from app.tasks t
               join app.members m on m.workspace_id = t.workspace_id join auth.users u on u.id = m.user_id
-              where u.email = '${email}'`)).toBe("Fix the typo in README:ready, Add a CHANGELOG entry:waiting")
+              where u.email = '${email}'`), { timeout: 20_000 }).toBe("Fix the typo in README:review, Add a CHANGELOG entry:waiting")
 })
 
 test("the hosted default email link (a code back to /auth/callback) signs you in too", async ({ page }) => {

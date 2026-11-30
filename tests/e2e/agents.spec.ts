@@ -1,6 +1,6 @@
 // The Agents page: Connect with a real MCP client, live status, pause, limit, new key and revoke.
 import { expect, test, type Page } from "@playwright/test"
-import { signInLink, sql } from "./helpers"
+import { resetDemo, signInLink, sql } from "./helpers"
 
 const email = `agents-${Date.now()}@example.com`
 const mine = `join app.members m on m.workspace_id = a.workspace_id join auth.users u on u.id = m.user_id where u.email = '${email}'`
@@ -23,6 +23,7 @@ test.beforeAll(async ({ browser }) => {
   await page.getByRole("button", { name: "Email me a link" }).click()
   await page.goto(await signInLink(email, sent))
   await expect(page).toHaveURL(/\/home/)
+  await resetDemo(email)
 })
 test.afterAll(() => page.close())
 

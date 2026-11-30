@@ -1,6 +1,6 @@
 // The new-task dialog, the full task page, Stop agent, catch-up, live updates and the offline banner.
 import { expect, test, type BrowserContext, type Page } from "@playwright/test"
-import { signInLink, sql } from "./helpers"
+import { resetDemo, signInLink, sql } from "./helpers"
 
 const email = `task-${Date.now()}@example.com`
 const key = "sk_live_" + Array.from({ length: 32 }, () => "abcdefghijkmnpqrstuvwxyzABCDEFGH23456789"[Math.floor(Math.random() * 40)]).join("")
@@ -24,6 +24,7 @@ test.beforeAll(async ({ browser }) => {
   await page.getByRole("button", { name: "Email me a link" }).click()
   await page.goto(await signInLink(email, sent))
   await expect(page).toHaveURL(/\/home/)
+  await resetDemo(email)
   sql(`insert into app.agent_keys (agent_id, hash, last4)
        select a.id, app.key_hash('${key}'), right('${key}', 4) from app.agents a
          join app.members m on m.workspace_id = a.workspace_id join auth.users u on u.id = m.user_id
@@ -82,13 +83,13 @@ test("another tab's change shows up without a reload", async () => {
 
 test("offline says so, keeps what you had, and blocks decisions until it's back", async () => {
   await page.goto("/home?task=SAA-1")
-  await expect(page.getByRole("button", { name: "Approve" })).toBeEnabled()
+  await expect(page.getByRole("complementary", { name: "Task detail" }).getByRole("button", { name: /^Approve/ })).toBeEnabled()
   await context.setOffline(true)
   await expect(page.getByText(/Can't reach Saathi\. Showing what you had at/)).toBeVisible()
-  await expect(page.getByRole("button", { name: "Approve" })).toBeDisabled()
+  await expect(page.getByRole("complementary", { name: "Task detail" }).getByRole("button", { name: /^Approve/ })).toBeDisabled()
   await context.setOffline(false)
   await expect(page.getByText(/Can't reach Saathi/)).toBeHidden()
-  await expect(page.getByRole("button", { name: "Approve" })).toBeEnabled()
+  await expect(page.getByRole("complementary", { name: "Task detail" }).getByRole("button", { name: /^Approve/ })).toBeEnabled()
 })
 
 test("Stop agent hands a working task back after the undo window", async () => {
