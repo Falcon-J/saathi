@@ -12,7 +12,7 @@ import a from "./activity.module.css"
 
 export type Ev = {
   id: number; at: string; kind: string; what: string; who: string; who_kind: "person" | "agent" | "saathi"; me: boolean
-  agent: string | null; ref: string | null; title: string | null; data: { note?: string; answer?: string; name?: string; last4?: string; max?: number; waits_on?: string }
+  agent: string | null; ref: string | null; title: string | null; data: { email?: string; person?: string; role?: string; note?: string; answer?: string; name?: string; last4?: string; max?: number; waits_on?: string }
 }
 export type Since = { at: string | null; approved: number; finished: number; problems: number }
 export type Filters = { what: string[]; who: "people" | "agents" | null; q: string }
@@ -35,6 +35,12 @@ const verb = (e: Ev) => {
     case "task.linked": return `made${d.waits_on ? ` it wait on ${d.waits_on}:` : ""}`
     case "task.unlinked": return "unlinked"
     case "workspace.created": return "created the workspace"
+    case "workspace.renamed": return `renamed the workspace to ${d.name}`
+    case "member.invited": return `invited ${d.email}`
+    case "member.uninvited": return `cancelled the invite for ${d.email}`
+    case "member.joined": return "joined the workspace"
+    case "member.role": return `made ${d.person} ${d.role === "owner" ? "an owner" : "a member"}`
+    case "member.removed": return `removed ${d.person}`
     case "key.created": return `made a key ending ${d.last4} for ${ag}`
     case "key.revoked": return `revoked the key for ${ag}`
     case "agent.connected": return `connected as ${d.name}`

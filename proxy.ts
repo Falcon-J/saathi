@@ -26,6 +26,12 @@ export async function proxy(request: NextRequest) {
   }
   if (!signedIn && appPaths.some((p) => path === p || path.startsWith(p + "/"))) return to("/signup")
   if (signedIn && path === "/signup") return to("/home")
+  // Someone who followed an invite link and has now signed in goes back to it to join. "?skip" drops it.
+  const invite = request.cookies.get("saathi_invite")?.value
+  if (signedIn && path === "/home" && invite) {
+    if (request.nextUrl.searchParams.has("skip")) { response.cookies.delete("saathi_invite"); return response }
+    if (/^[a-f0-9]{48}$/.test(invite)) return to(`/invite/${invite}`)
+  }
   return response
 }
 
