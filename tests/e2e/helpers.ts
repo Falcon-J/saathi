@@ -21,3 +21,15 @@ export async function signInLink(email: string, after: number) {
   }).toPass({ timeout: 15_000 })
   return link
 }
+
+// Opening Home runs the demo agent once on SAA-1. Specs that drive SAA-1 with their own key wait for that run,
+// then put the task back to Ready as a new workspace has it. Its claim stays in the history, so the demo doesn't rerun.
+export async function resetDemo(email: string) {
+  const mine = `from app.tasks t join app.members m on m.workspace_id = t.workspace_id join auth.users u on u.id = m.user_id
+                where u.email = '${email}' and t.number = 1`
+  await expect.poll(() => sql(`select t.status ${mine}`), { timeout: 20_000 }).toBe("review")
+  sql(`update app.agent_keys set revoked_at = now() where revoked_at is null and agent_id in (select t.assignee_agent_id ${mine});
+       delete from app.submissions where task_id in (select t.id ${mine});
+       update app.tasks set status = 'ready', holder_agent_id = null, fence = 0, steps = '[]', steps_done = 0, step_now = null
+        where id in (select t.id ${mine})`)
+}

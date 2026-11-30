@@ -1,0 +1,60 @@
+/* Ported from plan/getting-started-v1: the three steps above Home's list. Connect's command box comes from the Agents module. */
+.gs{margin-bottom:8px;box-shadow:inset 0 1px 0 var(--ink),inset 0 -1px 0 var(--border)}
+.hd{display:flex;align-items:flex-end;gap:16px;padding:20px 0;box-shadow:inset 0 -1px 0 var(--border)}
+.hd>div:first-child{flex:1}
+.lbl{margin:0;font:500 13px var(--font-sans);color:var(--text-muted)}
+.gs h2{margin:8px 0 0;font:500 30px/1.05 var(--font-pixel);letter-spacing:-.01em;text-wrap:balance}
+.gs h2 span{color:var(--text-muted)}
+.prog{flex:none;display:flex;gap:6px;align-items:center;padding-bottom:6px}
+.prog i{width:12px;height:12px;border-radius:3px;background:var(--surface-2);box-shadow:inset 0 0 0 1px var(--border);transition:background-color .3s var(--ease)}
+.prog i.on{background:var(--success);box-shadow:none}
+.prog b{margin-left:6px;font:400 13px var(--font-mono);color:var(--text-muted)}
+.steps{list-style:none;margin:0;padding:8px 0 12px}
+.st{display:grid;grid-template-columns:28px minmax(0,1fr);column-gap:16px}
+.rail{display:flex;flex-direction:column;align-items:center;padding-top:14px}
+.sq{flex:none;width:28px;height:28px;border-radius:7px;display:grid;place-items:center;font:500 13px var(--font-mono);background:var(--surface-2);color:var(--text-faint);box-shadow:inset 0 0 0 1px var(--border)}
+.ln{flex:1;width:1.5px;min-height:12px;margin:4px 0 -14px;background:var(--border)}
+.st:last-child .ln{display:none}
+.st[data-s=open] .sq{background:var(--primary-soft);color:var(--primary-text);box-shadow:inset 0 0 0 1.5px var(--primary-text)}
+.st[data-s=done] .sq{background:var(--success-soft);color:var(--success-text);box-shadow:inset 0 0 0 1.5px var(--success)}
+.st[data-s=done] .ln{background:var(--success)}
+.st+.st .sh{box-shadow:inset 0 1px 0 var(--border)}
+.sh{display:flex;align-items:center;gap:12px;min-height:56px;padding:14px 0}
+.sh b{font:500 15px/22px var(--font-sans)}
+.st[data-s=locked] .sh b,.st[data-s=done] .sh b{color:var(--text-muted);font-weight:400}
+.sum{display:none;margin-left:auto;font:400 13px var(--font-mono);color:var(--success-text);white-space:nowrap}
+.st[data-s=done] .sum{display:inline}
+.sum.skipped{color:var(--text-muted)}
+.body{display:none;padding:0 0 24px}
+.st[data-s=open] .body{display:block;animation:fade .4s var(--ease)}
+@keyframes fade{from{opacity:0;transform:translateY(4px)}}
+.d{margin:-6px 0 16px;font-size:14px;color:var(--text-muted)}
+.chip{display:inline-flex;align-items:center;gap:8px;font:400 13px/20px var(--font-mono);white-space:nowrap}
+.chip i{width:8px;height:8px;border-radius:4px;background:currentColor}
+.c-work{color:var(--text)}.c-you{color:var(--primary-text)}.c-ok{color:var(--success-text)}.c-lock{color:var(--text-faint)}
+.c-work i{animation:pulse 1.4s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.3}}
+.task{border-radius:12px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--border)}
+.task.you{box-shadow:inset 0 0 0 1.5px var(--primary-text)}
+.row{display:flex;align-items:center;gap:12px;padding:12px 14px}
+.row .id{font:400 13px var(--font-mono);color:var(--text-faint)}
+.row b{flex:1;min-width:0;font:500 14px/20px var(--font-sans);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.log{list-style:none;margin:0;padding:10px 14px 12px 50px;box-shadow:inset 0 1px 0 var(--border);font:400 13px/22px var(--font-mono);color:var(--text-muted)}
+.log li{display:flex;gap:10px;animation:fade .35s var(--ease)}
+.log .pf{color:var(--success-text)}
+.acts{display:flex;gap:8px;padding:0 14px 14px 50px}
+.next{display:grid;padding-left:25px}
+.next .wire{width:1.5px;height:16px;background:var(--border);margin-left:-.75px}
+.next .task{margin-left:-25px;width:calc(100% + 25px)}
+.row-end{display:flex;justify-content:flex-end;margin-top:8px}
+.nt{display:flex;gap:8px}
+.nt input{flex:1;min-width:0;height:44px;padding:0 14px;border-radius:8px;border:0;background:var(--bg);color:var(--text);font:400 16px var(--font-sans);box-shadow:inset 0 0 0 1px var(--border)}
+.nt input::placeholder{color:var(--text-faint)}
+.nt input:focus-visible{outline:none;box-shadow:inset 0 0 0 1.5px var(--primary)}
+.nt input[aria-invalid=true]{box-shadow:inset 0 0 0 1.5px var(--danger)}
+.nt .go{height:44px}
+.ideas{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:12px;font-size:13px;color:var(--text-muted)}
+.ideas button{height:32px;padding:0 10px;border:0;border-radius:16px;background:var(--surface-2);font:400 13px var(--font-sans);cursor:pointer;color:var(--text)}
+.to{display:flex;align-items:center;gap:8px;margin:14px 0 0;font:400 13px var(--font-mono);color:var(--text-muted)}
+@media (max-width:600px){.gs h2{font-size:24px}.hd{flex-direction:column;align-items:flex-start}.nt{flex-direction:column}}
+@media (prefers-reduced-motion:reduce){.body,.log li{animation:none}}

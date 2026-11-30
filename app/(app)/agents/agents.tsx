@@ -16,7 +16,7 @@ export type Agent = {
 }
 type Tone = "you" | "work" | "wait" | "idle"
 const TONE: Record<Tone, [string, string]> = { you: ["Needs you", "c-you"], work: ["Working", "c-work"], wait: ["Listening", "c-bl"], idle: ["Idle", "c-fa"] }
-const TABS = ["Claude Code", "Cursor", "Other"] as const
+export const TABS = ["Claude Code", "Cursor", "Other"] as const
 
 function ago(at: string | null) {
   if (!at) return "never"
@@ -56,14 +56,14 @@ function said(e: Agent["recent"][number]) {
     default: return e.task ? `Updated ${e.task}` : "Updated"
   }
 }
-const command = (tab: (typeof TABS)[number], url: string, key: string) =>
+export const command = (tab: (typeof TABS)[number], url: string, key: string) =>
   tab === "Claude Code" ? `claude mcp add --transport http saathi ${url} --header "Authorization: Bearer ${key}"`
   : tab === "Cursor" ? JSON.stringify({ mcpServers: { saathi: { url, headers: { Authorization: `Bearer ${key}` } } } })
   : `Authorization: Bearer ${key}`
 const X = () => <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>
 const Av = ({ name }: { name: string }) => <span className={s.av} aria-hidden="true">{name.slice(0, 2).toUpperCase()}</span>
 
-function Copy({ text, onCopy }: { text: string; onCopy?: () => void }) {
+export function Copy({ text, onCopy }: { text: string; onCopy?: () => void }) {
   const [done, setDone] = useState(false)
   return <button className={`${s.btn} ${s["btn-line"]}`} type="button" disabled={!text}
                  onClick={() => { void navigator.clipboard?.writeText(text).then(() => setDone(true), () => {}); onCopy?.() }}>{done ? "Copied" : "Copy"}</button>

@@ -1,6 +1,8 @@
 "use server"
 import { revalidatePath } from "next/cache"
+import { after } from "next/server"
 import { serverClient } from "@/lib/supabase"
+import { runDemo } from "./home/demo"
 
 export type Decision = { kind: "approve" } | { kind: "stop" } | { kind: "send_back"; note: string } | { kind: "answer"; answer: string }
 
@@ -35,5 +37,22 @@ export async function createTask(ws: string, t: NewTask): Promise<{ ok: boolean;
 // Catch up or dismiss the "Since" line.
 export async function markVisit(ws: string) {
   await (await serverClient()).rpc("mark_visit", { p_ws: ws })
+  revalidatePath("/home")
+}
+
+// Getting started step 1: the demo agent gets a key and works SAA-1 in the background, through the same functions /mcp calls.
+// Opening Home runs it once; again is Send back.
+export async function startDemo(ws: string, again = false): Promise<{ ok: boolean }> {
+  const { data } = await (await serverClient()).rpc("start_demo", { p_ws: ws, p_again: again })
+  const r = data as { ok: boolean; key?: string } | null
+  if (!r?.ok || !r.key) return { ok: false }
+  const key = r.key
+  after(() => runDemo(key))
+  return { ok: true }
+}
+
+// Getting started step 2: "Skip for now".
+export async function skipConnect(ws: string) {
+  await (await serverClient()).rpc("skip_connect", { p_ws: ws })
   revalidatePath("/home")
 }

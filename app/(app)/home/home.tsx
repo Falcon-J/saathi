@@ -7,6 +7,7 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { decide, markVisit, type Decision } from "../actions"
 import { NewTask } from "./new-task"
+import { GettingStarted, type Steps } from "./getting-started"
 import { useLive } from "../live"
 import s from "../app.module.css"
 
@@ -105,7 +106,7 @@ function Chain({ label, a, b, caption }: { label: string; a: Near; b: Near; capt
   )
 }
 
-export function Home({ ws, data, task, at, full = false }: { ws: string; data: HomeData; task: TaskView | null; at: string; full?: boolean }) {
+export function Home({ ws, data, task, gs = null, mcp = "", at, full = false }: { ws: string; data: HomeData; task: TaskView | null; gs?: Steps | null; mcp?: string; at: string; full?: boolean }) {
   const router = useRouter()
   const [moved, setMoved] = useState<Moved>({})
   const [open, setOpen] = useState(false)
@@ -269,6 +270,9 @@ export function Home({ ws, data, task, at, full = false }: { ws: string; data: H
                 <button className={`${s.btn} ${s["btn-ico"]}`} type="button" aria-label="Dismiss" onClick={caughtUp}><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg></button>
               </div>
             )}
+            {gs && !full && <GettingStarted ws={ws} gs={gs} mcp={mcp} offline={offline}
+                                            waiting={gs.demo ? data.tasks.find(t => t.waits_on === gs.demo!.ref) : undefined}
+                                            onSet={text => setToast({ text, undo: false })} />}
             {!needsYou && (
               <div className={s.clear} role="status">
                 <span className={s.big} aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg></span>
