@@ -69,7 +69,7 @@ function line(e: Event): [string, string] {
 }
 
 
-function Glyph({ g }: { g: Group | "next" }) {
+export function Glyph({ g }: { g: Group | "next" }) {
   const r = { x: 1.5, y: 1.5, width: 11, height: 11, rx: 3 }
   return (
     <svg className={s.g} width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
@@ -81,7 +81,7 @@ function Glyph({ g }: { g: Group | "next" }) {
     </svg>
   )
 }
-const Avatar = ({ name }: { name: string | null }) =>
+export const Avatar = ({ name }: { name: string | null }) =>
   name ? <span className={s.av} title={name} aria-hidden="true">{name[0]}</span> : <span className={`${s.av} ${s.none}`} title="No agent" aria-hidden="true" />
 
 function Meta({ t }: { t: Row }) {
