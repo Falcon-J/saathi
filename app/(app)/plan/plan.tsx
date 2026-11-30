@@ -36,7 +36,8 @@ export function Plan({ ws, tasks, agents, at }: { ws: string; tasks: PlanTask[];
   }, [tasks])
   const shown = useMemo(() => tasks.filter(t => scope === "all" || t.group !== "done"), [tasks, scope])
   const lay = useMemo(() => layout(shown.map(t => ({ ref: t.ref, waits: t.waits }))), [shown])
-  const left = (t: PlanTask) => t.waits.filter(r => byRef.get(r)?.group !== "done")
+  // A blocker that isn't in the read is an old finished task, so it no longer holds anything up.
+  const left = (t: PlanTask) => t.waits.filter(r => byRef.has(r) && byRef.get(r)!.group !== "done")
   const x = sel ? shown.find(t => t.ref === sel) : undefined
   const open = shown.filter(t => t.group !== "done")
 
@@ -48,7 +49,7 @@ export function Plan({ ws, tasks, agents, at }: { ws: string; tasks: PlanTask[];
   // The first draw fits the plan to the frame.
   const frame = useCallback((el: HTMLDivElement | null) => {
     cv.current = el
-    if (el && !fitted.current && lay.width) { fitted.current = true; fit(el) }
+    if (el && !fitted.current && lay.width && el.clientWidth) { fitted.current = true; fit(el) }
   }, [lay, fit])
   const go = (ref: string) => { if (byRef.get(ref)?.group === "done") setScope("all"); setSel(ref) }
 
@@ -81,7 +82,7 @@ export function Plan({ ws, tasks, agents, at }: { ws: string; tasks: PlanTask[];
   }
 
   const fact = (t: PlanTask) => t.group === "you" ? <span className={s["c-you"]}>{t.status === "question" ? "Question" : "Review"}</span>
-    : t.group === "work" ? <span>{t.steps_total ? `${t.steps_done} of ${t.steps_total}` : "Working"}</span>
+    : t.group === "work" ? <span>{t.steps_total ? `${Math.min(t.steps_done + 1, t.steps_total)} of ${t.steps_total}` : "Working"}</span>
     : t.group === "done" ? <span className={s["c-fa"]}>Done</span>
     : <span className={s["c-bl"]}>{left(t).length === 1 ? `After ${left(t)[0]}` : left(t).length ? `Waits on ${left(t).length}` : t.agent ? "Up next" : "No agent free"}</span>
   const label = (t: PlanTask) => `${t.ref}, ${t.title}, ${NAME[t.group].toLowerCase()}`
@@ -91,9 +92,9 @@ export function Plan({ ws, tasks, agents, at }: { ws: string; tasks: PlanTask[];
   }
   const links = (refs: string[], none: string) => (
     <ul className={p.lk}>
-      {refs.length ? refs.map(r => { const t = byRef.get(r)!; return (
+      {refs.some(r => byRef.has(r)) ? refs.filter(r => byRef.has(r)).map(r => { const t = byRef.get(r)!; return (
         <li key={r}><button type="button" onClick={() => go(r)}>
-          <Glyph g={t.group} /><span className={s.mono}>{t.ref}</span><span className={p.t}>{t.title}</span>
+          <Glyph g={t.group} /><span className={p.mono}>{t.ref}</span><span className={p.t}>{t.title}</span>
           <span className={s[CLS[t.group]]}>{NAME[t.group]}</span>
         </button></li>) }) : <li><span className={p.none}>{none}</span></li>}
     </ul>
@@ -106,7 +107,7 @@ export function Plan({ ws, tasks, agents, at }: { ws: string; tasks: PlanTask[];
       <header className={s.tb}>
         <div className={p.crumb}><span>Plan</span>{tasks.length > 0 && <span className={`${p.mono} ${p["hide-s"]}`}>{open.length} open · {needsYou} need you</span>}</div>
         {tasks.length > 0 && <div className={p.seg} role="group" aria-label="Show">
-          {(["open", "all"] as const).map(v => <button key={v} type="button" aria-pressed={scope === v} onClick={() => setScope(v)}>{v === "open" ? "Open" : "All"}</button>)}
+          {(["open", "all"] as const).map(v => <button key={v} type="button" aria-pressed={scope === v} onClick={() => { setScope(v); if (v === "open" && sel && byRef.get(sel)?.group === "done") setSel(null) }}>{v === "open" ? "Open" : "All"}</button>)}
         </div>}
         {tasks.length > 0 && <button className={`${s.btn} ${s["btn-ghost"]} ${p["hide-s"]}`} type="button" onClick={() => fit()}>Fit <kbd>F</kbd></button>}
         <button className={`${s.btn} ${s["btn-line"]}`} type="button" onClick={() => dialog.current?.showModal()}>
@@ -123,11 +124,11 @@ export function Plan({ ws, tasks, agents, at }: { ws: string; tasks: PlanTask[];
               <button className={`${s.btn} ${s["btn-line"]}`} type="button" onClick={retry}>Retry now</button>
             </div>
           )}
-          {!tasks.length ? (
+          {!shown.length ? (
             <div className={p.empty}>
-              <h2>No tasks yet</h2>
-              <p>Tasks and what they wait on show up here as a map.</p>
-              <button className={`${s.btn} ${s["btn-acc"]}`} type="button" onClick={() => dialog.current?.showModal()}>New task</button>
+              <h2>{tasks.length ? "Nothing open" : "No tasks yet"}</h2>
+              <p>{tasks.length ? "Everything is done. Show All to see it." : "Tasks and what they wait on show up here as a map."}</p>
+              <button className={`${s.btn} ${s["btn-acc"]}`} type="button" onClick={() => tasks.length ? setScope("all") : dialog.current?.showModal()}>{tasks.length ? "Show all" : "New task"}</button>
             </div>
           ) : <>
             <div className={p.cv} ref={frame} onKeyDown={arrow} role="group" aria-label="Plan map. Use arrow keys to move between tasks, Enter to open.">
