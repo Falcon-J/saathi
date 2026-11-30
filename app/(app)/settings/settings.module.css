@@ -1,0 +1,44 @@
+/* Ported from settings-v1: blocks, fields, people and invite rows. The frame and toast come from ../app.module.css. */
+.scroll{flex:1;overflow-y:auto}
+.wrap{max-width:680px;margin:0 auto;padding:28px 24px 120px}
+.blk+.blk{margin-top:40px}
+.bh{display:flex;align-items:flex-end;gap:12px;padding-bottom:10px;box-shadow:inset 0 -1px 0 var(--border)}
+.bh div{flex:1}
+.bh h2{margin:0;display:flex;align-items:center;gap:8px;font:500 15px var(--font-sans)}
+.bh h2 span{font-size:13px;font-weight:400;color:var(--text-faint)}
+.bh p{margin:2px 0 0;font-size:13px;color:var(--text-muted)}
+.fld{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:16px}
+.lbl,.lbl0{display:block;font-size:13px;color:var(--text-muted)}
+.lbl{margin-top:16px}
+.lbl0{margin:0}
+.in{height:40px;width:100%;max-width:340px;padding:0 12px;border:0;border-radius:8px;background:var(--bg);font:400 16px var(--font-sans);color:var(--text);box-shadow:inset 0 0 0 1px var(--border)}
+.in:focus{outline:none;box-shadow:inset 0 0 0 1.5px var(--primary)}
+.in[readonly]{color:var(--text-muted)}
+.in.bad{box-shadow:inset 0 0 0 1.5px var(--primary-text)}
+.saved{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--success-text)}
+.hint{margin:6px 0 0;font-size:13px;color:var(--text-faint)}
+.rows{list-style:none;margin:0;padding:0}
+.rows li{display:flex;align-items:center;gap:12px;min-height:56px;padding:8px 4px;box-shadow:inset 0 -1px 0 var(--border);font-size:14px}
+.who{flex:1;min-width:0}
+.who b{display:block;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.who>span{display:block;font-size:13px;color:var(--text-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.waiting{color:var(--info-text)}
+.av{flex:none;width:28px;height:28px;border-radius:8px;display:grid;place-items:center;font:500 12px var(--font-mono);background:var(--surface-2);color:var(--text-muted);box-shadow:inset 0 0 0 1px var(--border)}
+.av.wait{background:transparent;box-shadow:none;outline:1.5px dashed var(--info-text);outline-offset:-1.5px;color:var(--info-text)}
+.act{display:flex;align-items:center;gap:6px}
+.act :global(button){height:32px;padding:0 10px;font-size:13px}
+.role{font-size:13px;color:var(--text-muted)}
+.sel{height:32px;padding:0 28px 0 10px;border:0;border-radius:8px;font:400 13px var(--font-sans);color:var(--text);background:var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='3'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 10px center;appearance:none;box-shadow:inset 0 0 0 1px var(--border);cursor:pointer}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.empty{padding:20px 4px;font-size:14px;color:var(--text-faint)}
+.inv{margin-top:16px;padding:16px;border-radius:12px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--border)}
+.inv .fld{margin-top:8px}
+.inv .in{max-width:none;flex:1 1 260px}
+.err{margin:8px 0 0;font-size:13px;color:var(--primary-text)}
+.err:empty{display:none}
+.links{list-style:none;margin:12px 0;padding:0;display:grid;gap:10px}
+.links li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:center}
+.links b{font-weight:500;font-size:14px}
+.links code{grid-column:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:400 12px var(--font-mono);color:var(--text-muted)}
+.links button{grid-column:2;grid-row:1 / span 2}
+@media (max-width:600px){.rows li{flex-wrap:wrap}.act{margin-left:40px}}
