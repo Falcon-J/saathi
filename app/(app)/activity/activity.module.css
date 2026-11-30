@@ -1,0 +1,30 @@
+/* Ported from activity-v1: the header controls, the Since line, day headings and the empty states. Rows and the pane come from ../app.module.css. */
+.crumb{display:flex;align-items:center;gap:12px;margin-right:auto;font:500 15px var(--font-sans)}
+.live{display:inline-flex;align-items:center;gap:6px;font:400 12px var(--font-sans);color:var(--text-muted)}
+.live i{width:6px;height:6px;border-radius:50%;background:var(--success)}
+.srch{display:flex;align-items:center;gap:8px;height:36px;padding:0 10px;border-radius:9px;box-shadow:inset 0 0 0 1px var(--border);color:var(--text-faint)}
+.srch input{width:200px;min-width:0;border:0;outline:0;background:none;font:400 14px var(--font-sans);color:var(--text)}
+.srch input::placeholder{color:var(--text-faint)}
+.srch:focus-within{box-shadow:inset 0 0 0 1.5px var(--primary)}
+.fw{position:relative}
+.fn{min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--ink);color:var(--bg);font:500 11px var(--font-mono);display:grid;place-items:center}
+.pop{position:absolute;right:0;top:calc(100% + 6px);z-index:5;width:240px;padding:8px;border-radius:12px;background:var(--bg);box-shadow:0 0 0 1px var(--border),var(--lift)}
+.pop p{margin:8px 8px 4px;font:500 12px var(--font-sans);color:var(--text-muted)}
+.pop label{display:flex;align-items:center;gap:10px;height:34px;padding:0 8px;border-radius:7px;font-size:14px;cursor:pointer}
+.pop label:hover{background:var(--surface-2)}
+.plain{grid-template-columns:minmax(0,1fr)}
+.plain>aside{display:none}
+.feed{min-width:0;overflow:auto}
+.chips{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:14px 0 0}
+.chip{display:inline-flex;align-items:center;gap:4px;height:28px;padding:0 6px 0 10px;border:0;border-radius:7px;background:var(--surface-2);font:500 13px var(--font-sans);color:var(--text);cursor:pointer}
+.clr{height:28px;padding:0 8px;border:0;border-radius:7px;background:none;color:var(--text-muted);font:inherit;font-size:13px;cursor:pointer}
+.sum{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:14px 0 0;font-size:14px;color:var(--text-muted)}
+.sum button{height:28px;padding:0 10px;border:0;border-radius:7px;background:var(--surface-2);font:500 13px var(--font-sans);cursor:pointer}
+.day{position:sticky;top:0;z-index:2;display:flex;gap:8px;margin:0;padding:18px 8px 6px;background:var(--bg);font:500 13px var(--font-sans);color:var(--text-muted)}
+.day .mono{font-weight:400;color:var(--text-faint)}
+.more{display:flex;align-items:center;justify-content:center;gap:12px;padding:24px 0;font-size:13px;color:var(--text-muted)}
+.none{padding:48px 8px;text-align:center;font-size:14px;color:var(--text-muted)}
+.empty{display:grid;justify-items:center;padding:96px 24px;text-align:center}
+.empty h2{margin:0 0 6px;font:500 18px var(--font-sans)}
+.empty p{margin:0;max-width:40ch;font-size:14px;color:var(--text-muted)}
+@media (max-width:600px){.srch input{width:100px}}
