@@ -26,6 +26,9 @@ begin
   return app.ok(jsonb_build_object(
     'show', not (s1 and (conn is not null or skipped) and made),
     'connected', conn, 'skipped', skipped, 'made', made,
+    -- A real agent that was made but never called in: Connect reuses it with a new key instead of making another.
+    'pending', (select a.id from app.agents a where a.workspace_id = p_ws and a.client <> 'demo' and a.revoked_at is null
+                   and a.last_seen_at is null order by a.created_at desc limit 1),
     'demo', case when d.id is null then null else jsonb_build_object(
       'state', case d.status when 'working' then 'working' when 'question' then 'working' when 'review' then 'review'
                              when 'done' then 'done' else 'idle' end,
@@ -46,6 +49,10 @@ begin
   end if;
   select * into a from app.agents where id = d.assignee_agent_id for update;
   if a.revoked_at is not null or a.paused_at is not null then return app.err('unavailable', 'The demo agent is off.'); end if;
+  -- Two tabs opening Home at once: the first key is still fresh, so the second call leaves it alone.
+  if exists (select 1 from app.agent_keys k where k.agent_id = a.id and k.revoked_at is null and k.created_at > now() - interval '30 seconds') then
+    return app.err('started', 'The demo is starting.');
+  end if;
   update app.agent_keys set revoked_at = now() where agent_id = a.id and revoked_at is null;
   insert into app.agent_keys (agent_id, hash, last4) values (a.id, app.key_hash(k), right(k, 4));
   return app.ok(jsonb_build_object('key', k));

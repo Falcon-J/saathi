@@ -11,12 +11,12 @@ import g from "./getting-started.module.css"
 import ag from "../agents/agents.module.css"
 
 export type Steps = {
-  show: boolean; connected: string | null; skipped: boolean; made: boolean
+  show: boolean; connected: string | null; skipped: boolean; made: boolean; pending: string | null
   demo: { state: "idle" | "working" | "review" | "done"; ref: string; title: string; steps: string[]; steps_done: number; summary: string | null } | null
 }
 type State = "open" | "done" | "locked"
 const IDEAS = ["Write tests for login", "Fix one lint warning"]
-const CHIP = { idle: ["c-work", "Working"], working: ["c-work", "Working"], review: ["c-you", "Needs you"], done: ["c-ok", "Done"] } as const
+const CHIP = { idle: ["c-lock", "Starting"], working: ["c-work", "Working"], review: ["c-you", "Needs you"], done: ["c-ok", "Done"] } as const
 
 export function GettingStarted({ ws, gs, mcp, offline, waiting, onSet }: {
   ws: string; gs: Steps; mcp: string; offline: boolean; waiting: Row | undefined; onSet: (text: string) => void
@@ -26,6 +26,8 @@ export function GettingStarted({ ws, gs, mcp, offline, waiting, onSet }: {
   const [failed, setFailed] = useState(false)
   const [bad, setBad] = useState(false)
   const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState<string | null>(null)
+  const [stuck, setStuck] = useState(false)
   // Connected stays on screen for a moment, so you see it happen. A page that loads already connected goes straight on.
   const [waited] = useState(!gs.connected)
   const [lingered, setLingered] = useState(false)
@@ -48,19 +50,26 @@ export function GettingStarted({ ws, gs, mcp, offline, waiting, onSet }: {
   useEffect(() => {
     if (demo?.state !== "idle" || demoStarted.current || offline) return
     demoStarted.current = true
-    void startDemo(ws)
+    void startDemo(ws).then(r => setStuck(!r.ok), () => setStuck(true))
   }, [demo?.state, ws, offline])
+  // Send back, and Try again when a run didn't start: the only ways to run the demo a second time.
+  const again = async () => {
+    setStuck(false)
+    const r = await startDemo(ws, true).catch(() => ({ ok: false }))
+    if (!r.ok) setStuck(true)
+  }
   const sendBack = async () => {
     const r = await decide(ws, demo!.ref, { kind: "send_back", note: "Look again." })
-    if (r.ok) void startDemo(ws, true)
+    if (r.ok) await again()
   }
 
   // Step 2 makes its key when it opens.
   useEffect(() => {
     if (s2 !== "open" || connecting.current || offline) return
     connecting.current = true
-    void agentAction(ws, { kind: "connect" }).then(r => r.ok && r.key && r.agent_id ? setPend({ id: r.agent_id, key: r.key }) : setFailed(true), () => setFailed(true))
-  }, [s2, ws, offline])
+    // An agent made earlier that never called in gets a new key, so reloading doesn't pile up agents.
+    void agentAction(ws, gs.pending ? { kind: "rotate", agent: gs.pending } : { kind: "connect" }).then(r => r.ok && r.key ? setPend({ id: r.agent_id ?? gs.pending!, key: r.key }) : setFailed(true), () => setFailed(true))
+  }, [s2, ws, offline, gs.pending])
 
   const skip = async () => {
     await skipConnect(ws)
@@ -70,11 +79,12 @@ export function GettingStarted({ ws, gs, mcp, offline, waiting, onSet }: {
   const create = async (form: HTMLFormElement) => {
     const title = String(new FormData(form).get("title") ?? "").trim()
     if (!title) { setBad(true); form.querySelector<HTMLInputElement>("input")?.focus(); return }
-    setBusy(true)
+    setBusy(true); setErr(null)
     const r = await createTask(ws, { title, doneWhen: "The task is done and its checks pass.", details: "", waitsOn: "", agent: "", priority: 0 })
-      .catch(() => ({ ok: false }))
+      .catch(() => ({ ok: false, message: undefined as string | undefined }))
     setBusy(false)
-    if (r.ok) onSet(`You're set. ${gs.connected ?? "Any agent you connect"} can take it.`)
+    if (!r.ok) { setErr(r.message ?? "Couldn't create it. Try again."); return }
+    onSet(`You're set. ${gs.connected ?? "Any agent you connect"} can take it.`)
   }
 
   const head = (title: string, sum: string, skipped = false) =>
@@ -115,6 +125,9 @@ export function GettingStarted({ ws, gs, mcp, offline, waiting, onSet }: {
               </div>
             )}
           </div>
+          {stuck && demo.state === "idle" && (
+            <p className={s.err} role="alert">The demo didn&apos;t start. <button className={`${s.btn} ${s["btn-line"]}`} type="button" disabled={offline} onClick={() => void again()}>Try again</button></p>
+          )}
           {waiting && (
             <div className={g.next}><span className={g.wire} />
               <div className={g.task}><div className={g.row}><span className={s.av} aria-hidden="true">DE</span><span className={g.id}>{waiting.ref}</span><b>{waiting.title}</b>
@@ -144,6 +157,7 @@ export function GettingStarted({ ws, gs, mcp, offline, waiting, onSet }: {
                    placeholder={bad ? "Type a task, or pick one below" : "Add a health check endpoint"} onInput={() => bad && setBad(false)} />
             <button className={`${s.btn} ${s["btn-acc"]} ${g.go}`} type="submit" disabled={offline || busy}>Create task</button>
           </form>
+          {err && <p className={s.err} role="alert">{err}</p>}
           <div className={g.ideas}><span>Or try</span>
             {IDEAS.map(x => <button key={x} type="button" onClick={e => {
               const input = e.currentTarget.closest("div")!.previousElementSibling!.querySelector("input")!
