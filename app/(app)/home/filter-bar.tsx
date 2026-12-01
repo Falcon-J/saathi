@@ -21,7 +21,7 @@ export function FilterBar({ f, set, agents, inputRef, count }: {
       <select aria-label="Assigned to" value={f.agent} onChange={e => set({ ...f, agent: e.target.value })}>
         <option value="">Anyone</option><option value="me">Mine</option><option value="none">Nobody</option>
         {agents.map(n => <option key={n} value={n}>{n}</option>)}</select>
-      <select aria-label="Priority" value={f.priority} onChange={e => set({ ...f, priority: Number(e.target.value) })}>
+      <select aria-label="Filter by priority" value={f.priority} onChange={e => set({ ...f, priority: Number(e.target.value) })}>
         <option value={0}>Any priority</option>{LEVELS.map(([v, n]) => <option key={v} value={v}>{n}</option>)}</select>
       <select aria-label="Sort by" value={f.sort} onChange={e => set({ ...f, sort: e.target.value as Sort })}>
         {SORTS.map(([v, n]) => <option key={v} value={v}>{n}</option>)}</select>
