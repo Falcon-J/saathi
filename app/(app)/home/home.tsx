@@ -22,15 +22,15 @@ type Near = { ref: string; title: string; group: Group; last?: boolean }
 export type Row = {
   ref: string; title: string; group: Group; status: string; agent: string | null
   steps_done: number; steps_total: number; waits_on: string | null; done_at: string | null; updated_at: string
-  priority: number; mine: boolean; created_at: string
+  priority: number; mine: boolean; person: string | null; created_at: string
 }
 export type HomeData = {
-  tasks: Row[]; agents: { id: string; name: string }[]
+  tasks: Row[]; agents: { id: string; name: string }[]; people: { id: string; name: string; me: boolean }[]
   since: { at: string; done: number; unlocked: number }
 }
 type Event = { at: string; kind: string; data: Record<string, string | number>; agent: string | null; by: string | null; me: boolean }
 export type TaskView = Row & {
-  done_when: string | null; details: string | null; scope: string | null; priority: string; assignee: string | null; cancelled_at: string | null; waits_on: string[]; unlocks: string[]; created_at: string
+  done_when: string | null; details: string | null; scope: string | null; priority: string; assignee: string | null; person: string | null; cancelled_at: string | null; waits_on: string[]; unlocks: string[]; created_at: string
   steps: string[]; approved_by: string | null
   review: { summary: string; at: string; scope_ok: boolean | null; passed: number; total: number
             changes: { files?: number; added?: number; removed?: number } | null } | null
@@ -91,8 +91,8 @@ export function Glyph({ g }: { g: Group | "next" }) {
     </svg>
   )
 }
-export const Avatar = ({ name }: { name: string | null }) =>
-  name ? <NamedTile name={name} /> : <span className={`${s.av} ${s.none}`} title="No agent" aria-hidden="true" />
+export const Avatar = ({ name, human = false }: { name: string | null; human?: boolean }) =>
+  name ? (human ? <span className={`${s.av} ${s.hu}`} title={name} aria-hidden="true">{name[0].toUpperCase()}</span> : <NamedTile name={name} />) : <span className={`${s.av} ${s.none}`} title="No agent" aria-hidden="true" />
 
 function Meta({ t }: { t: Row }) {
   if (t.group === "you") return <span className={s["c-you"]}>{t.status === "question" ? "Question" : "Review"}</span>
@@ -259,7 +259,7 @@ export function Home({ ws, data, task, gs = null, mcp = "", at, full = false }: 
   const side = task && (
     <dl className={s.props}>
       <dt>Status</dt><dd className={s[CLS[task.group]]}><Glyph g={task.group} />{cap(LABEL[task.group])}</dd>
-      <dt>Agent</dt><dd><Avatar name={task.agent} />{task.agent ?? "Unassigned"}</dd>
+      <dt>Assigned to</dt><dd><Avatar name={task.agent ?? task.person} human={!task.agent && !!task.person} />{task.agent ?? (task.person ? (task.assignee === "me" ? `${task.person} (you)` : task.person) : "Unassigned")}</dd>
       <dt>Priority</dt><dd>{task.priority === "none" ? <span className={s["c-fa"]}>No priority</span> : cap(task.priority)}</dd>
       <Links ws={ws} task={task} offline={offline} open={data.tasks.filter(x => x.group !== "done")} onMessage={text => setToast({ text, undo: false })} />
       {task.scope && <><dt>Scope</dt><dd className={s.mono}>{task.scope}</dd></>}
@@ -322,7 +322,7 @@ export function Home({ ws, data, task, gs = null, mcp = "", at, full = false }: 
                                 aria-label={`${t.ref}, ${t.title}, ${LABEL[t.group]}${t.priority >= 3 ? `, ${t.priority === 4 ? "urgent" : "high"} priority` : ""}`} onClick={() => select(t.ref)}>
                           <Glyph g={t.group} /><span className={s.id}>{t.ref}</span><span className={s.t}>{t.title}</span>
                           {t.priority >= 3 && <span className={`${s.pri} ${t.priority === 4 ? s.urg : ""}`} title={t.priority === 4 ? "Urgent" : "High"} aria-hidden="true"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round"><path d="M6 20v-6M12 20V9M18 20V4" /></svg></span>}
-                          <span className={s.m}><Meta t={t} /></span><Avatar name={t.agent} />
+                          <span className={s.m}><Meta t={t} /></span><Avatar name={t.agent ?? t.person} human={!t.agent && !!t.person} />
                         </button>
                       </li>
                     ))}
@@ -351,7 +351,7 @@ export function Home({ ws, data, task, gs = null, mcp = "", at, full = false }: 
                 <h2>{task.title}</h2>
                 <p className={s.tags}>
                   <span className={s[CLS[task.group]]}><Glyph g={task.group} />{cap(LABEL[task.group])}</span>
-                  <span className={s.ag}><Avatar name={task.agent} />{task.agent ?? "Unassigned"}</span>
+                  <span className={s.ag}><Avatar name={task.agent ?? task.person} human={!task.agent && !!task.person} />{task.agent ?? task.person ?? "Unassigned"}</span>
                 </p>
                 {task.done_when && (
                   <div className={`${s.dw} ${met ? s.met : ""}`}>
@@ -435,7 +435,7 @@ export function Home({ ws, data, task, gs = null, mcp = "", at, full = false }: 
         </div>
       </div>
       {cancelling && task && <CancelTask ws={ws} task={task} offline={offline} onClose={() => setCancelling(false)} onDone={text => { setToast({ text, undo: false }); if (full) home() }} />}
-      {editing && task && <EditTask ws={ws} task={task} agents={data.agents} offline={offline} onClose={() => setEditing(false)} onSaved={text => setToast({ text, undo: false })} />}
+      {editing && task && <EditTask ws={ws} task={task} agents={data.agents} people={data.people} offline={offline} onClose={() => setEditing(false)} onSaved={text => setToast({ text, undo: false })} />}
       <NewTask ref={dialog} ws={ws} offline={offline} agents={data.agents}
                open={data.tasks.filter(t => t.group !== "done")}
                onCreated={(ref, waitsOn) => {
