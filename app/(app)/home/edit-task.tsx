@@ -9,9 +9,9 @@ const LEVELS = ["none", "low", "normal", "high", "urgent"]
 const NAMES = ["No priority", "Low", "Normal", "High", "Urgent"]
 
 // Mounted only while editing, so its labels never sit beside New task's in the page.
-export function EditTask({ ws, task, agents, offline, onSaved, onClose }: {
+export function EditTask({ ws, task, agents, people, offline, onSaved, onClose }: {
   ws: string; task: TaskView; offline: boolean
-  agents: { id: string; name: string }[]; onSaved: (text: string) => void; onClose: () => void
+  agents: { id: string; name: string }[]; people: { id: string; name: string; me: boolean }[]; onSaved: (text: string) => void; onClose: () => void
 }) {
   const ref = useRef<HTMLDialogElement>(null)
   useEffect(() => { ref.current?.showModal() }, [])
@@ -62,6 +62,7 @@ export function EditTask({ ws, task, agents, offline, onSaved, onClose }: {
               <span>Who</span>
               <select name="assignee" aria-label="Who" defaultValue={task.assignee ?? "none"} disabled={held}>
                 <option value="none">Any agent</option>{agents.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}<option value="me">Me</option>
+                {people.filter(p => !p.me).map(p => <option key={p.id} value={`user:${p.id}`}>{p.name}</option>)}
               </select>
             </label>
             <label className={`${s.chip} ${s.set}`}>
