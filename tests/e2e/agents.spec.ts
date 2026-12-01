@@ -67,6 +67,12 @@ test("the pane shows live status, and Pause and the limit save", async () => {
 
   await pane.getByLabel("At a time").selectOption("3")
   await expect.poll(() => sql(`select a.max_at_once from app.agents a ${mine} and a.name = 'claude-code'`)).toBe("3")
+
+  await pane.getByLabel("Plans tasks").check()
+  await expect.poll(() => sql(`select a.can_plan from app.agents a ${mine} and a.name = 'claude-code'`)).toBe("t")
+  await expect(page.getByRole("status").filter({ hasText: "claude-code can now plan tasks" })).toBeVisible()
+  await pane.getByLabel("Plans tasks").uncheck()
+  await expect.poll(() => sql(`select a.can_plan from app.agents a ${mine} and a.name = 'claude-code'`)).toBe("f")
 })
 
 test("New key shows the key once, and the old one stops working", async () => {

@@ -1,7 +1,7 @@
 -- Planner permission: workers read and comment, only an owner-approved agent creates, edits and links tasks.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(12);
+select plan(14);
 
 insert into auth.users (id, email, raw_user_meta_data, aud, role) values
   ('88888888-1111-1111-1111-888888888888', 'plan@example.com', '{"full_name":"Plan"}', 'authenticated', 'authenticated');
@@ -25,5 +25,7 @@ select is(public.agent_update_task((select key from k), (select r ->> 'ref' from
 select is(public.agent_update_task((select key from k), (select r ->> 'ref' from made), '{"cancel":true}') ->> 'cancelled', 'true', 'and cancel it');
 select is(public.agent_update_task((select key from k), 'SAA-99', '{"title":"x"}') ->> 'ok', 'false', 'a missing task is an error');
 select is(public.agent_link_tasks((select key from k), 'SAA-1', 'SAA-1') ->> 'ok', 'false', 'a task can not wait on itself');
+select is((select e ->> 'can_plan' from jsonb_array_elements(public.agents_view((select id from ws)) -> 'agents') e where e ->> 'id' = (select id::text from k)), 'true', 'the agents page sees the permission');
+select is(public.agents_view((select id from ws)) ->> 'owner', 'true', 'and whether you are an owner');
 select * from finish();
 rollback;
