@@ -7,7 +7,8 @@ const instructions = "You work on tasks in a Saathi workspace. Tasks are named l
   "and stay inside the scope. Call heartbeat about every minute and after each step; it returns answers and stop requests. " +
   "If you are unsure, call ask and keep calling heartbeat until the answer arrives. When done_when is met, call submit with " +
   "real checks (tests run, results) and the change link. If you can't finish, call release with where you stopped and " +
-  "what's next. A fenced error means the task is no longer yours: stop work on it."
+  "what's next. A fenced error means the task is no longer yours: stop work on it. " +
+  "list_tasks and add_comment work for every key; create_task, update_task and link_tasks appear only if an owner let this agent plan."
 
 // The agent functions are granted to service_role only, and each one checks the agent's key itself.
 let db: SupabaseClient | undefined
@@ -26,8 +27,10 @@ export async function rpc(fn: string, args: Record<string, unknown>): Promise<Re
   return data as Result
 }
 
-export const handler = createMcpHandler(({ authInfo }) => {
+export const handler = createMcpHandler(async ({ authInfo }) => {
   const server = new McpServer({ name: "saathi", version: "0.1.0" }, { instructions })
-  registerTools(server, (fn, args) => rpc(fn, { p_key: authInfo!.token, ...args }), authInfo!.clientId || undefined)
+  const call = (fn: string, args: Record<string, unknown>) => rpc(fn, { p_key: authInfo!.token, ...args })
+  const planner = (await call("agent_caps", {})).can_plan === true
+  registerTools(server, call, authInfo!.clientId || undefined, planner)
   return server
 }, { legacy: "stateless" })

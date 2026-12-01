@@ -55,11 +55,11 @@ test("a missing, malformed or unknown key gets a 401 with a hint, and no OAuth d
   expect((await fetch(url)).status).toBe(405)
 })
 
-test("a current client sees six short tools and the instructions", async () => {
+test("a current client sees eight short worker tools and the instructions", async () => {
   const client = await connect(keyA)
   const { tools } = await client.listTools()
-  expect(tools.map(t => t.name).sort()).toEqual(["ask", "get_task", "heartbeat", "next_task", "release", "submit"])
-  expect(JSON.stringify(tools).length).toBeLessThan(3072)
+  expect(tools.map(t => t.name).sort()).toEqual(["add_comment", "ask", "get_task", "heartbeat", "list_tasks", "next_task", "release", "submit"])
+  expect(JSON.stringify(tools).length).toBeLessThan(4096)
   expect(tools.find(t => t.name === "get_task")?.annotations?.readOnlyHint).toBe(true)
   expect(client.getInstructions()).toContain("next_task")
   await client.close()
@@ -135,6 +135,35 @@ test("odd input gets a clear answer, never a crash", async () => {
   expect((await call(b, "heartbeat", { task: "SAA-2", fence: claim.out.fence, done: -5, lease: 1e12 })).error).toBe(false)
   expect((await call(b, "heartbeat", { task: "SAA-2", fence: "abc" })).out.code).toBe("fenced")
   await b.close()
+})
+
+test("only a planner key sees and can use create_task, update_task and link_tasks", async () => {
+  const worker = await connect(keyA)
+  const found = await call(worker, "list_tasks", { q: "migrate" })
+  expect(found.out.tasks).toEqual([expect.objectContaining({ ref: "SAA-1" })])
+  expect((await call(worker, "add_comment", { task: "SAA-1", text: "Needs the prod schema." })).error).toBe(false)
+  expect((await worker.listTools()).tools.map(t => t.name)).not.toContain("create_task")
+  await worker.close()
+
+  const [agent, keyP] = person(`select r ->> 'agent_id', r ->> 'key' from (select public.create_agent('${ws}') as r) x;`).split("|")
+  const planner = await connect(keyP)
+  expect((await planner.listTools()).tools.map(t => t.name)).not.toContain("create_task")
+  person(`select public.set_agent_can_plan('${ws}', '${agent}', true);`)
+  await planner.close()
+
+  const p = await connect(keyP)
+  expect((await p.listTools()).tools.map(t => t.name)).toEqual(expect.arrayContaining(["create_task", "update_task", "link_tasks"]))
+  const made = await call(p, "create_task", { title: "Write the rollback", done_when: "Rollback is tested.", waits_on: ["SAA-1"] })
+  expect(made.error).toBe(false)
+  const ref = made.out.ref as string
+  expect((await call(p, "update_task", { task: ref, patch: { title: "Write the rollback plan" } })).error).toBe(false)
+  expect((await call(p, "link_tasks", { before: "SAA-2", after: ref })).error).toBe(false)
+  expect((await call(p, "update_task", { task: ref, patch: { cancel: true } })).out).toMatchObject({ cancelled: true })
+  await p.close()
+
+  // A key that can't plan is refused even if it calls the tool directly.
+  const refused = await rpcResult(await legacy(keyA, { method: "tools/call", params: { name: "create_task", arguments: { title: "x" } } }))
+  expect(refused.error ?? refused.result?.isError).toBeTruthy()
 })
 
 test("too many calls in a minute get a 429 with retry_after", async () => {
