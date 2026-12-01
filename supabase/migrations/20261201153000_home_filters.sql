@@ -24,7 +24,7 @@ begin
       'tasks', coalesce(jsonb_agg(jsonb_build_object(
         'ref', t.ref, 'title', t.title, 'group', t.grp, 'status', t.status,
         'agent', (select name from app.agents a where a.id = coalesce(t.holder_agent_id, t.assignee_agent_id)),
-        'priority', t.priority, 'mine', t.assignee_user_id = me, 'created_at', t.created_at,
+        'priority', t.priority, 'mine', coalesce(t.assignee_user_id = me, false), 'created_at', t.created_at,
         'steps_done', t.steps_done, 'steps_total', jsonb_array_length(t.steps),
         'waits_on', case when t.status = 'waiting' then app.neighbour(t.id, true) ->> 'ref' end,
         'done_at', t.done_at, 'updated_at', t.updated_at)
