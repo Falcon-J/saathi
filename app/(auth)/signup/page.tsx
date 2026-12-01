@@ -1,4 +1,5 @@
 import Link from "next/link"
+import { Dots } from "./dots"
 import { SignupForm } from "./signup-form"
 import s from "./signup.module.css"
 
@@ -10,6 +11,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ s
   const signin = q.signin !== undefined
   return (
     <div className={s.page}>
+      <Dots />
       <main className={s.main}>
         <Link className={s.brand} href="/" aria-label="Saathi home">
           <svg width="32" height="32" viewBox="0 0 40 40" aria-hidden="true">

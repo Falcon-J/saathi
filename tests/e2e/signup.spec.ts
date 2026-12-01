@@ -100,4 +100,5 @@ test("sign in is its own page, not a copy of sign up", async ({ page }) => {
   await page.goto("/signup")
   await expect(page.getByRole("heading", { name: "Create your Saathi account" })).toBeVisible()
   await expect(page.getByRole("link", { name: "Log in" })).toBeVisible()
+  await expect(page.locator("canvas[aria-hidden]")).toHaveCount(1)
 })
