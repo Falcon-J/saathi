@@ -9,6 +9,7 @@ import { completeTask, decide, markVisit, type Decision } from "../actions"
 import { NewTask } from "./new-task"
 import { EditTask } from "./edit-task"
 import { CancelTask } from "./cancel-task"
+import { Links } from "./links"
 import { GettingStarted, type Steps } from "./getting-started"
 import { useLive } from "../live"
 import { NamedTile } from "../agent-look"
@@ -26,7 +27,7 @@ export type HomeData = {
 }
 type Event = { at: string; kind: string; data: Record<string, string | number>; agent: string | null; by: string | null; me: boolean }
 export type TaskView = Row & {
-  done_when: string | null; details: string | null; scope: string | null; priority: string; assignee: string | null; cancelled_at: string | null; unlocks: string[]; created_at: string
+  done_when: string | null; details: string | null; scope: string | null; priority: string; assignee: string | null; cancelled_at: string | null; waits_on: string[]; unlocks: string[]; created_at: string
   steps: string[]; approved_by: string | null
   review: { summary: string; at: string; scope_ok: boolean | null; passed: number; total: number
             changes: { files?: number; added?: number; removed?: number } | null } | null
@@ -251,8 +252,7 @@ export function Home({ ws, data, task, gs = null, mcp = "", at, full = false }: 
       <dt>Status</dt><dd className={s[CLS[task.group]]}><Glyph g={task.group} />{cap(LABEL[task.group])}</dd>
       <dt>Agent</dt><dd><Avatar name={task.agent} />{task.agent ?? "Unassigned"}</dd>
       <dt>Priority</dt><dd>{task.priority === "none" ? <span className={s["c-fa"]}>No priority</span> : cap(task.priority)}</dd>
-      <dt>Waits on</dt><dd>{task.before ? <Node l={task.before} /> : <span className={s["c-fa"]}>Nothing</span>}</dd>
-      <dt>Unlocks</dt><dd>{task.after ? <Node l={task.after} /> : <span className={s["c-fa"]}>Nothing</span>}</dd>
+      <Links ws={ws} task={task} offline={offline} open={data.tasks.filter(x => x.group !== "done")} onMessage={text => setToast({ text, undo: false })} />
       {task.scope && <><dt>Scope</dt><dd className={s.mono}>{task.scope}</dd></>}
       <dt>Created</dt><dd className={`${s.mono} ${s["c-fa"]}`} suppressHydrationWarning>{since(task.created_at)}</dd>
     </dl>
