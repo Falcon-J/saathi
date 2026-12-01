@@ -1,4 +1,5 @@
-import { getMe, serverClient } from "@/lib/supabase"
+import { serverClient } from "@/lib/supabase"
+import { currentWorkspace } from "@/lib/workspace"
 import { Activity, type Ev, type Since } from "./activity"
 import { GROUPS } from "./groups"
 
@@ -7,7 +8,7 @@ export const metadata = { title: "Activity" }
 // Activity: the newest 50 events for ?what=a,b&who=people|agents&q=text. A failed read throws to the error page.
 export default async function Page({ searchParams }: { searchParams: Promise<{ what?: string; who?: string; q?: string }> }) {
   const sp = await searchParams
-  const ws = (await getMe())?.workspaces[0]
+  const ws = await currentWorkspace()
   if (!ws) throw new Error("No workspace to show")
   const what = (sp.what ?? "").split(",").filter(k => GROUPS.some(g => g[0] === k))
   const who = sp.who === "people" || sp.who === "agents" ? sp.who : null
