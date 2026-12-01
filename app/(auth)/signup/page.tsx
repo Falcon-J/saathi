@@ -22,7 +22,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ s
         </Link>
         <div className={s.inner}>
           <h1 className={s.title}>{signin ? "Log in to Saathi" : "Create your Saathi account"}</h1>
-          <p className={s.lede}>{signin ? "Pick up where you left off." : "One click, and you're in."}</p>
+          <p className={s.lede}>{signin ? "Your plan, your agents, and what needs your approval." : "People and AI agents work from one shared plan. You approve every result."}</p>
           <SignupForm error={q.error ?? ""} signin={signin} />
           <p className={s.alt}>
             {signin ? <>New here? <Link href="/signup">Sign up</Link></> : <>Have an account? <Link href="/signup?signin">Log in</Link></>}

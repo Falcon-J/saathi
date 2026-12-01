@@ -7,7 +7,7 @@ import s from "./signup.module.css"
 type State = "idle" | "wait" | "cancelled" | "done" | "sent"
 
 const notes: Record<string, string> = {
-  idle: "Name and email only. No code access.",
+  idle: "We read your name and email only. No code access.",
   wait: "Finish in the GitHub tab.",
   cancelled: "Cancelled. Nothing was saved.",
   failed: "Sign-in didn't finish. Try again.",

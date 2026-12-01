@@ -16,7 +16,7 @@ test("signed-out people are sent to sign up", async ({ page }) => {
   await page.goto("/home")
   await expect(page).toHaveURL(/\/signup$/)
   await expect(page.getByRole("heading", { name: "Create your Saathi account" })).toBeVisible()
-  await expect(page.getByText("Name and email only. No code access.")).toBeVisible()
+  await expect(page.getByText("We read your name and email only. No code access.")).toBeVisible()
 })
 
 test("the email link signs you up once, and signs you in after that", async ({ page }) => {
