@@ -241,3 +241,5 @@
 .wsw{display:flex;flex-direction:column;gap:6px;padding:0 8px 12px}
 .wsw select{width:100%;font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:6px 8px}
 .wsn{font-weight:600;padding:0 4px}
+.due{font-size:12px;color:var(--text-muted);white-space:nowrap}
+.late{color:var(--danger-text);font-weight:600}

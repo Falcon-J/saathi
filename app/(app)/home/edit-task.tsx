@@ -23,7 +23,7 @@ export function EditTask({ ws, task, agents, people, offline, onSaved, onClose }
   const submit = async (form: HTMLFormElement) => {
     const d = new FormData(form), v = (n: string) => String(d.get(n) ?? "").trim()
     if (!held && !v("title")) { setErr({ title: true }); form.querySelector<HTMLInputElement>("[name=title]")?.focus(); return }
-    const patch: Record<string, string | number> = { priority: Number(v("priority")) }
+    const patch: Record<string, string | number> = { priority: Number(v("priority")), due: v("due") }
     if (!held) Object.assign(patch, { title: v("title"), done_when: v("done_when"), scope: v("scope"), details: v("details"), assignee: v("assignee") })
     setBusy(true)
     const r = await updateTask(ws, task.ref, patch).catch(() => ({ ok: false, message: "Couldn't save that. Try again." }))
@@ -42,7 +42,7 @@ export function EditTask({ ws, task, agents, people, offline, onSaved, onClose }
           <button className={`${s.btn} ${s["btn-ico"]}`} type="button" aria-label="Close" onClick={() => ref.current?.close()}><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg></button>
         </div>
         <div className={s["d-bd"]}>
-          {held && <p className={s.calm}>An agent is working on this. Only the priority can change. Stop the agent to edit the rest.</p>}
+          {held && <p className={s.calm}>An agent is working on this. Only the priority and due date can change. Stop the agent to edit the rest.</p>}
           <input className={s["d-title"]} name="title" defaultValue={task.title} aria-label="Task title" disabled={held}
                  aria-invalid={err.title || undefined} maxLength={200} autoComplete="off" autoFocus={!held}
                  placeholder={err.title ? "Give it a title first" : "Task title"} onInput={() => err.title && setErr({})} />
@@ -64,6 +64,10 @@ export function EditTask({ ws, task, agents, people, offline, onSaved, onClose }
                 <option value="none">Any agent</option>{agents.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}<option value="me">Me</option>
                 {people.filter(p => !p.me).map(p => <option key={p.id} value={`user:${p.id}`}>{p.name}</option>)}
               </select>
+            </label>
+            <label className={`${s.chip} ${s.set}`}>
+              <span>Due</span>
+              <input name="due" type="date" aria-label="Due date" defaultValue={task.due ?? ""} />
             </label>
             <label className={`${s.chip} ${s.set}`}>
               <span>Priority</span>
