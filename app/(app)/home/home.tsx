@@ -10,6 +10,8 @@ import { NewTask } from "./new-task"
 import { EditTask } from "./edit-task"
 import { CancelTask } from "./cancel-task"
 import { Links } from "./links"
+import { FilterBar } from "./filter-bar"
+import { NO_FILTERS, filterRows, filtering, type Filters } from "./filter"
 import { GettingStarted, type Steps } from "./getting-started"
 import { useLive } from "../live"
 import { NamedTile } from "../agent-look"
@@ -20,6 +22,7 @@ type Near = { ref: string; title: string; group: Group; last?: boolean }
 export type Row = {
   ref: string; title: string; group: Group; status: string; agent: string | null
   steps_done: number; steps_total: number; waits_on: string | null; done_at: string | null; updated_at: string
+  priority: number; mine: boolean; created_at: string
 }
 export type HomeData = {
   tasks: Row[]; agents: { id: string; name: string }[]
@@ -118,6 +121,8 @@ export function Home({ ws, data, task, gs = null, mcp = "", at, full = false }: 
   const [moved, setMoved] = useState<Moved>({})
   const [open, setOpen] = useState(false)
   const [showAll, setShowAll] = useState(false)
+  const [f, setF] = useState<Filters>(NO_FILTERS)
+  const searchRef = useRef<HTMLInputElement>(null)
   const [draft, setDraft] = useState<{ ref?: string; note: string | null; reply: string }>({ note: null, reply: "" })
   const [toast, setToast] = useState<{ text: string; undo: boolean; open?: string } | null>(null)
   const [sinceSeen, setSinceSeen] = useState<string | null>(null)
@@ -138,7 +143,10 @@ export function Home({ ws, data, task, gs = null, mcp = "", at, full = false }: 
   const reply = draft.ref === task?.ref ? draft.reply : ""
   const setNote = (v: string | null) => setDraft({ ref: task?.ref, note: v, reply })
   const setReply = (v: string) => setDraft({ ref: task?.ref, note, reply: v })
-  const visible = rows.filter((t, i, all) => t.group !== "done" || showAll || all.findIndex(x => x.group === "done") + 2 > i)
+  // Filters and sort act on what Home holds. While one narrows the list, every match shows.
+  const narrowed = filtering(f)
+  const found = filterRows(rows, f)
+  const visible = found.filter((t, i, all) => t.group !== "done" || showAll || narrowed || all.findIndex(x => x.group === "done") + 2 > i)
   const select = useCallback((ref: string, show = true) => {
     router.replace(full ? `/tasks/${encodeURIComponent(ref)}` : `/home?task=${encodeURIComponent(ref)}`, { scroll: false })
     if (show) setOpen(true)
@@ -236,6 +244,7 @@ export function Home({ ws, data, task, gs = null, mcp = "", at, full = false }: 
     else if (k === "a" && reviewing) act({ kind: "approve" })
     else if (k === "s" && reviewing) { e.preventDefault(); sendBack() }
     else if (k === "e" && task && task.group !== "done" && !decided) { e.preventDefault(); setEditing(true) }
+    else if (k === "/") { e.preventDefault(); searchRef.current?.focus() }
     else if (k === "c") { e.preventDefault(); dialog.current?.showModal() }
     else if (k === "escape") { if (full) home(); else setOpen(false) }
   } })
@@ -289,14 +298,18 @@ export function Home({ ws, data, task, gs = null, mcp = "", at, full = false }: 
             {gs && !full && <GettingStarted ws={ws} gs={gs} mcp={mcp} offline={offline}
                                             waiting={gs.demo ? data.tasks.find(t => t.waits_on === gs.demo!.ref) : undefined}
                                             onSet={text => setToast({ text, undo: false })} />}
-            {!needsYou && (
+            <FilterBar f={f} set={setF} agents={data.agents.map(a => a.name)} inputRef={searchRef} count={found.length} />
+            {narrowed && found.length === 0 && (
+              <div className={s.clear} role="status"><div><h2>No tasks match</h2><p>Change the search or the filters, or clear them.</p></div></div>
+            )}
+            {!needsYou && !narrowed && (
               <div className={s.clear} role="status">
                 <span className={s.big} aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg></span>
                 <div><h2>All clear</h2><p>Nothing needs you. We&apos;ll tell you when an agent finishes.</p></div>
               </div>
             )}
             {SECTIONS.map(([g, name]) => {
-              const all = rows.filter(t => t.group === g)
+              const all = found.filter(t => t.group === g)
               const shown = visible.filter(t => t.group === g)
               if (!all.length) return null
               return (
@@ -306,8 +319,9 @@ export function Home({ ws, data, task, gs = null, mcp = "", at, full = false }: 
                     {shown.map(t => (
                       <li key={t.ref}>
                         <button className={s.row} type="button" aria-current={t.ref === task?.ref || undefined}
-                                aria-label={`${t.ref}, ${t.title}, ${LABEL[t.group]}`} onClick={() => select(t.ref)}>
+                                aria-label={`${t.ref}, ${t.title}, ${LABEL[t.group]}${t.priority >= 3 ? `, ${t.priority === 4 ? "urgent" : "high"} priority` : ""}`} onClick={() => select(t.ref)}>
                           <Glyph g={t.group} /><span className={s.id}>{t.ref}</span><span className={s.t}>{t.title}</span>
+                          {t.priority >= 3 && <span className={`${s.pri} ${t.priority === 4 ? s.urg : ""}`} title={t.priority === 4 ? "Urgent" : "High"} aria-hidden="true"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round"><path d="M6 20v-6M12 20V9M18 20V4" /></svg></span>}
                           <span className={s.m}><Meta t={t} /></span><Avatar name={t.agent} />
                         </button>
                       </li>
@@ -317,7 +331,7 @@ export function Home({ ws, data, task, gs = null, mcp = "", at, full = false }: 
                 </section>
               )
             })}
-            <div className={s.keys} aria-hidden="true"><span><kbd>J</kbd><kbd>K</kbd> move</span><span><kbd>A</kbd> approve</span><span><kbd>S</kbd> send back</span><span><kbd>E</kbd> edit</span><span><kbd>C</kbd> new task</span><span><kbd>Esc</kbd> close</span></div>
+            <div className={s.keys} aria-hidden="true"><span><kbd>J</kbd><kbd>K</kbd> move</span><span><kbd>A</kbd> approve</span><span><kbd>S</kbd> send back</span><span><kbd>E</kbd> edit</span><span><kbd>/</kbd> search</span><span><kbd>C</kbd> new task</span><span><kbd>Esc</kbd> close</span></div>
           </div>
         </div>
 
