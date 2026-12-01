@@ -13,7 +13,7 @@ import a from "./activity.module.css"
 
 export type Ev = {
   id: number; at: string; kind: string; what: string; who: string; who_kind: "person" | "agent" | "saathi"; me: boolean
-  agent: string | null; ref: string | null; title: string | null; data: { email?: string; person?: string; role?: string; note?: string; answer?: string; name?: string; last4?: string; max?: number; waits_on?: string; from?: string; to?: string }
+  agent: string | null; ref: string | null; title: string | null; data: { email?: string; person?: string; role?: string; note?: string; answer?: string; name?: string; last4?: string; max?: number; waits_on?: string; from?: string; to?: string; text?: string }
 }
 export type Since = { at: string | null; approved: number; finished: number; problems: number }
 export type Filters = { what: string[]; who: "people" | "agents" | null; q: string }
@@ -34,6 +34,7 @@ const verb = (e: Ev) => {
     case "task.progress": return "made progress on"
     case "task.created": return "created"
     case "task.edited": return "edited"
+    case "task.commented": return `commented: ${String(d.text).slice(0, 120)}`
     case "task.cancelled": return "cancelled"
     case "task.completed": return "marked done"
     case "task.linked": return `made${d.waits_on ? ` it wait on ${d.waits_on}:` : ""}`

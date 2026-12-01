@@ -12,6 +12,7 @@ import { CancelTask } from "./cancel-task"
 import { Links } from "./links"
 import { FilterBar } from "./filter-bar"
 import { NO_FILTERS, filterRows, filtering, type Filters } from "./filter"
+import { CommentBox } from "./comment-box"
 import { dueLabel, dueState, todayLocal } from "./due"
 import { GettingStarted, type Steps } from "./getting-started"
 import { useLive } from "../live"
@@ -70,6 +71,7 @@ function line(e: Event): [string, string] {
     case "task.approved": return [`${who} approved it`, "ok"]
     case "task.sent_back": return [`${who} sent it back: ${d.note}`, "me"]
     case "task.edited": return [`${who} edited ${String(d.fields).replaceAll("_", " ").replaceAll(",", ", ")}`, "me"]
+    case "task.commented": return [`${who}: ${d.text}`, "me"]
     case "task.cancelled": return [`${who} cancelled it`, "wait"]
     case "task.completed": return [`${who} marked it done`, "ok"]
     case "task.unlocked": return [`Unlocked by ${d.by}`, "work"]
@@ -414,6 +416,7 @@ export function Home({ ws, data, task, gs = null, mcp = "", at, full = false }: 
                 <p className={s.h3}>History</p>
                 <ol className={s.hist}>{task.history.map((e, i) => { const [text, c] = line(e)
                   return <li key={i} className={c ? s[c] : undefined}><span className={s.mono} suppressHydrationWarning>{since(e.at)}</span><span>{text}</span></li> })}</ol>
+                <CommentBox ws={ws} task={task.ref} offline={offline} onMessage={text => setToast({ text, undo: false })} />
               </div>
               <div className={s.side}>{full ? side : <><p className={s.h3}>Details</p>{side}</>}</div>
             </>}

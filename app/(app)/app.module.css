@@ -243,3 +243,6 @@
 .wsn{font-weight:600;padding:0 4px}
 .due{font-size:12px;color:var(--text-muted);white-space:nowrap}
 .late{color:var(--danger-text);font-weight:600}
+.hist li>span:last-child{overflow-wrap:anywhere;white-space:pre-wrap}
+.cmt{display:flex;flex-direction:column;gap:6px;margin-top:12px;align-items:flex-start}
+.cmt textarea{width:100%;min-height:64px;font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:8px}

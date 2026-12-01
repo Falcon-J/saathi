@@ -43,6 +43,15 @@ export async function updateTask(ws: string, task: string, patch: Record<string,
   return data as { ok: boolean; message?: string }
 }
 
+// Add a comment to a task's history.
+export async function addComment(ws: string, task: string, text: string): Promise<{ ok: boolean; message?: string }> {
+  const { data, error } = await (await serverClient()).rpc("add_comment", { p_ws: ws, p_task: task, p_text: text })
+  revalidatePath("/home")
+  revalidatePath(`/tasks/${encodeURIComponent(task)}`)
+  if (error || !data) return { ok: false, message: "Couldn't post that. Try again." }
+  return data as { ok: boolean; message?: string }
+}
+
 // Cancel a task, or mark done one that is yours. The SQL function frees any agent and moves what waited on it.
 export async function cancelTask(ws: string, task: string): Promise<{ ok: boolean; message?: string }> {
   const { data, error } = await (await serverClient()).rpc("cancel_task", { p_ws: ws, p_task: task })
