@@ -45,6 +45,7 @@ const verb = (e: Ev) => {
     case "member.joined": return "joined the workspace"
     case "member.role": return `made ${d.person} ${d.role === "owner" ? "an owner" : "a member"}`
     case "member.removed": return `removed ${d.person}`
+    case "member.left": return "left the workspace"
     case "key.created": return `made a key ending ${d.last4} for ${ag}`
     case "key.revoked": return `revoked the key for ${ag}`
     case "agent.connected": return `connected as ${d.name}`
