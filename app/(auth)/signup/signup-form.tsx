@@ -73,8 +73,8 @@ export function SignupForm({ error }: { error: string }) {
       setInvalid(true); setNote("Enter an email like you@company.com."); emailRef.current!.focus(); return
     }
     setInvalid(false); setSending(true)
-    // Hosted projects on Supabase's built-in mailer can't edit templates, so their link carries a code
-    // back to /auth/callback. Our own template (local, or custom SMTP) links to /auth/confirm instead.
+    // With Supabase's default template the link carries a code back to /auth/callback. Our template
+    // (supabase/templates/confirmation.html, pasted into Authentication > Email Templates) links to /auth/confirm.
     const { error } = await supabase.current.auth.signInWithOtp({ email, options: { emailRedirectTo: `${location.origin}/auth/callback` } })
     setSending(false)
     if (error) return setNote(error.status === 429 ? "Too many links sent. Try again in a minute." : "Couldn't send the link. Try again.")
