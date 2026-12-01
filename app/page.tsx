@@ -1,14 +1,13 @@
-// Placeholder until the landing page lands (PR 11).
+import type { Metadata } from "next"
+import { Landing } from "./landing/landing"
+import { Effects } from "./landing/effects"
+
+export const metadata: Metadata = {
+  title: { absolute: "Saathi · Task coordination for people and AI agents" },
+  description: "Say what waits on what. Agents claim ready tasks over MCP and hand back proof. Nothing counts until you approve it.",
+}
+
+// The landing page. Static markup, with the scroll and motion in a small client component.
 export default function Page() {
-  return (
-    <main className="grid min-h-dvh place-items-center bg-bg p-6">
-      <div className="flex flex-col items-center gap-3 text-center">
-        <picture>
-          <source srcSet="/saathi-lockup-dark.svg" media="(prefers-color-scheme: dark)" />
-          <img src="/saathi-lockup.svg" alt="Saathi" width={160} height={40} />
-        </picture>
-        <p className="text-muted">Task coordination for people and AI agents. Being rebuilt.</p>
-      </div>
-    </main>
-  )
+  return <><Landing /><Effects /></>
 }
