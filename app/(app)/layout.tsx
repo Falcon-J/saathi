@@ -1,11 +1,13 @@
 import Link from "next/link"
-import { getMe } from "@/lib/supabase"
+import { getMe, serverClient } from "@/lib/supabase"
+import { LooksProvider, type Look } from "./agent-look"
 import { Nav } from "./nav"
 import s from "./app.module.css"
 
 // The app frame: the nav with the needs-you count, then the page.
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const ws = (await getMe())?.workspaces[0]
+  const looks = ws ? ((await (await serverClient()).rpc("agent_looks", { p_ws: ws.id })).data ?? {}) as Record<string, Look> : {}
   const icon = { width: 16, height: 16, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.75,
                  strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true } as const
   return (
@@ -23,7 +25,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           </button>
         </form>
       </nav>
-      <main className={s.mn}>{children}</main>
+      <main className={s.mn}><LooksProvider value={looks}>{children}</LooksProvider></main>
     </div>
   )
 }

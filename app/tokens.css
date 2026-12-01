@@ -30,6 +30,17 @@
   --danger-fill: #ca244d;
   --danger-text: light-dark(#ce2c31, #ff9592);
   --danger-soft: light-dark(#feebec, #3b1219);
+  /* Agent colors: the icon and color an agent is given on the Agents page. */
+  --agent-gray: light-dark(#6f6f6f, #a0a0a0);
+  --agent-red: light-dark(#cd3b3b, #ff8585);
+  --agent-orange: light-dark(#c7520a, #ff9248);
+  --agent-amber: light-dark(#a06a00, #f5b73a);
+  --agent-green: light-dark(#2b8a3e, #5ccf7a);
+  --agent-teal: light-dark(#12766f, #3fd0c4);
+  --agent-blue: light-dark(#1c6fd1, #6aaeff);
+  --agent-indigo: light-dark(#4f4fd0, #9a9bff);
+  --agent-purple: light-dark(#8a3fd0, #c08bff);
+  --agent-pink: light-dark(#c2327c, #ff7db8);
   --shadow: light-dark(rgb(0 0 0 / 0.06), transparent);
   --lift: light-dark(rgb(0 0 0 / 0.08), rgb(0 0 0 / 0.5));
   --scrim: rgb(0 0 0 / 0.32);

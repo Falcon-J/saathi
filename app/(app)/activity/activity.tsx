@@ -5,6 +5,7 @@ import { useRef, useState, useSyncExternalStore, useTransition } from "react"
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
 import { useLive } from "../live"
+import { NamedTile } from "../agent-look"
 import { earlier } from "./actions"
 import { GROUPS } from "./groups"
 import s from "../app.module.css"
@@ -46,6 +47,7 @@ const verb = (e: Ev) => {
     case "agent.connected": return `connected as ${d.name}`
     case "agent.paused": return `paused ${ag}`
     case "agent.resumed": return `resumed ${ag}`
+    case "agent.look": return `changed the icon and color of ${ag}`
     case "agent.limit": return `set ${ag} to ${d.max} at a time`
     default: return "did something to"
   }
@@ -61,6 +63,7 @@ const day = (at: string, local: boolean) => {
 }
 const Av = ({ e }: { e: Ev }) => e.who_kind === "saathi"
   ? <span className={s.av} aria-hidden="true"><svg width="14" height="14" viewBox="0 0 40 40"><rect x="2" y="8" width="20" height="20" rx="5" fill="var(--ink)" /><rect x="18" y="14" width="20" height="20" rx="5" fill="var(--primary)" /></svg></span>
+  : e.who_kind === "agent" ? <NamedTile name={e.who} />
   : <span className={s.av} aria-hidden="true">{e.me ? "Y" : e.who.slice(0, 1).toUpperCase()}</span>
 const X = () => <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>
 
