@@ -46,8 +46,8 @@ test("C opens New task, which asks for a title and a Done when, then creates it"
 
   await page.getByLabel("Done when").fill("Each key gets 429 after 60 calls a minute.")
   await page.getByLabel("Details").fill("See docs/limits.md")
-  await page.getByLabel("Waits on").selectOption("SAA-1")
-  await page.getByLabel("Priority").selectOption("High")
+  await page.getByLabel("Waits on", { exact: true }).selectOption("SAA-1")
+  await page.getByLabel("Priority", { exact: true }).selectOption("High")
   await page.keyboard.press("ControlOrMeta+Enter")
   const toast = page.getByRole("status").filter({ hasText: "SAA-3 created. It waits on SAA-1." })
   await expect(toast).toBeVisible()
