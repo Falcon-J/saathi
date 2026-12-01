@@ -34,6 +34,15 @@ export async function createTask(ws: string, t: NewTask): Promise<{ ok: boolean;
   return data as { ok: boolean; ref?: string; message?: string }
 }
 
+// Edit a task in place. The patch holds only the fields that change; the SQL function decides what a task's state allows.
+export async function updateTask(ws: string, task: string, patch: Record<string, string | number>): Promise<{ ok: boolean; message?: string }> {
+  const { data, error } = await (await serverClient()).rpc("update_task", { p_ws: ws, p_task: task, p_patch: patch })
+  revalidatePath("/home")
+  revalidatePath(`/tasks/${encodeURIComponent(task)}`)
+  if (error || !data) return { ok: false, message: "Couldn't save that. Try again." }
+  return data as { ok: boolean; message?: string }
+}
+
 // Catch up or dismiss the "Since" line.
 export async function markVisit(ws: string) {
   await (await serverClient()).rpc("mark_visit", { p_ws: ws })

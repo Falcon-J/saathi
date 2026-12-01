@@ -33,6 +33,7 @@ const verb = (e: Ev) => {
     case "task.claimed": return "picked up"
     case "task.progress": return "made progress on"
     case "task.created": return "created"
+    case "task.edited": return "edited"
     case "task.linked": return `made${d.waits_on ? ` it wait on ${d.waits_on}:` : ""}`
     case "task.unlinked": return "unlinked"
     case "workspace.created": return "created the workspace"
