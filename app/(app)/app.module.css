@@ -238,3 +238,6 @@
 }
 .av[data-color]{color:var(--c);background:color-mix(in srgb,var(--c) 14%,var(--surface-2))}
 .av svg{display:block}
+.wsw{display:flex;flex-direction:column;gap:6px;padding:0 8px 12px}
+.wsw select{width:100%;font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:6px 8px}
+.wsn{font-weight:600;padding:0 4px}

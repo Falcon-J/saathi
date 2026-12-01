@@ -1,4 +1,5 @@
-import { getMe, serverClient } from "@/lib/supabase"
+import { serverClient } from "@/lib/supabase"
+import { currentWorkspace } from "@/lib/workspace"
 import { mcpUrl } from "@/lib/mcp-url"
 import type { HomeData, TaskView } from "./home"
 import type { Steps } from "./getting-started"
@@ -6,7 +7,7 @@ import type { Steps } from "./getting-started"
 // Home and the task page read the same way: one call for the list, one for the open task.
 // A failed read throws to error.tsx (a redirect to /signup would bounce straight back here).
 export async function load(asked?: string) {
-  const ws = (await getMe())?.workspaces[0]
+  const ws = await currentWorkspace()
   if (!ws) throw new Error("No workspace to show")
   const supabase = await serverClient()
   const view = (ref: string) => supabase.rpc("task_view", { p_ws: ws.id, p_task: ref })
