@@ -25,7 +25,9 @@ test("the feed shows what happened, newest first, and opens an event beside the 
     await page.getByRole("link", { name: "Activity" }).click({ timeout: 2_000 })
     await expect(page).toHaveURL(/\/activity/, { timeout: 2_000 })
   }).toPass({ timeout: 20_000 })
-  await expect(page.getByRole("heading", { name: "Activity" })).toBeVisible()
+  // The first visit renders on the server, which is slow on a cold CI machine. If the heading never shows, say what the page shows instead.
+  await expect(page.getByRole("heading", { name: "Activity" })).toBeVisible({ timeout: 20_000 })
+    .catch(async (e) => { throw new Error(`${e.message}\nThe page shows: ${(await page.locator("body").innerText()).slice(0, 400)}`) })
   const today = page.getByRole("region", { name: "Today" })
   await expect(today).toContainText("picked up") // the demo agent's claim
   await expect(today).toContainText("created")
