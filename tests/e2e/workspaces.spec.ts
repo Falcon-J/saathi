@@ -25,6 +25,7 @@ test("New workspace asks for a name, opens empty, and the switcher goes back", a
   await expect(page.getByLabel("Workspace", { exact: true })).toHaveValue(/.+/)
   await expect(page.getByLabel("Workspace", { exact: true }).locator("option:checked")).toHaveText("Side project")
   await expect(page.getByRole("button", { name: /SAA-1, Fix the typo in README/ })).toHaveCount(0)
-  await page.getByLabel("Workspace", { exact: true }).selectOption({ index: 0 })
+  const other = await page.getByLabel("Workspace", { exact: true }).locator("option:not(:checked)").getAttribute("value")
+  await page.getByLabel("Workspace", { exact: true }).selectOption(other!)
   await expect(page.getByRole("button", { name: /SAA-1, Fix the typo in README/ })).toBeVisible()
 })
