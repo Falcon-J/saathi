@@ -282,3 +282,5 @@ html:has(.landing){scroll-behavior:smooth;overflow-x:clip}
 .landing .cmd>span:first-child{-webkit-mask:linear-gradient(90deg,#000 calc(100% - 24px),transparent);mask:linear-gradient(90deg,#000 calc(100% - 24px),transparent)}
 @media (max-width:480px){.landing .foot-top{grid-template-columns:1fr 1fr}}
 @media (max-width:640px){.landing .hx .cta .btn-ghost{margin-left:-14px}}
+@media (max-width:900px){.landing .log{display:none}
+.landing .stage[data-b="3"] .p-proof .pr-row:nth-child(n+2){display:none}}

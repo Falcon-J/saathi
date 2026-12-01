@@ -69,6 +69,23 @@ test("the dot field shows in the gutters, and nothing overflows sideways", async
   }
 })
 
+test("the How work moves card stays inside its stage on short phones and tablets", async ({ browser }) => {
+  for (const size of [{ width: 375, height: 667 }, { width: 768, height: 600 }, { width: 1280, height: 720 }]) {
+    const ctx = await browser.newContext({ viewport: size, reducedMotion: "reduce" })
+    const page = await ctx.newPage()
+    await page.goto("/")
+    for (let i = 0; i < 5; i++) {
+      await page.evaluate(i => { const how = document.querySelector(".how") as HTMLElement; scrollTo(0, how.offsetTop + (how.offsetHeight - innerHeight) * (i + 0.5) / 5) }, i)
+      await expect(page.locator("#stage")).toHaveAttribute("data-b", String(i))
+      await expect.poll(() => page.evaluate(() => {
+        const s = document.querySelector("#stage")!.getBoundingClientRect(), t = document.querySelector("#stage .task:not(.sm)")!.getBoundingClientRect()
+        return t.top >= s.top - 1 && t.bottom <= s.bottom + 1
+      }), { message: `${size.width}x${size.height} beat ${i}` }).toBe(true)
+    }
+    await ctx.close()
+  }
+})
+
 test("footer link columns sit in one row from tablet up", async ({ browser }) => {
   const ctx = await browser.newContext({ viewport: { width: 820, height: 900 } })
   const page = await ctx.newPage()
