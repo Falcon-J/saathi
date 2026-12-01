@@ -246,3 +246,8 @@
 .hist li>span:last-child{overflow-wrap:anywhere;white-space:pre-wrap}
 .cmt{display:flex;flex-direction:column;gap:6px;margin-top:12px;align-items:flex-start}
 .cmt textarea{width:100%;min-height:64px;font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:8px}
+.pk{position:relative}
+.pk>input{position:absolute;left:6px;top:50%;transform:translateY(-50%);z-index:1}
+.pk>.row{padding-left:30px}
+.bulk{position:sticky;bottom:12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0;padding:8px 12px;background:var(--bg);border:1px solid var(--border-strong);border-radius:10px;box-shadow:0 8px 24px var(--lift)}
+.bulk select{font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:6px 8px}
