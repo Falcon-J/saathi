@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react"
 import { useRouter } from "next/navigation"
 import { createWorkspace, switchWorkspace } from "./workspace-actions"
 import s from "./app.module.css"
+import { failed } from "@/lib/action-error"
 
 function NewWorkspace({ onClose }: { onClose: () => void }) {
   const ref = useRef<HTMLDialogElement>(null)
@@ -15,7 +16,7 @@ function NewWorkspace({ onClose }: { onClose: () => void }) {
   const go = async () => {
     if (!name.trim()) return setErr("Give it a name.")
     setBusy(true)
-    const r = await createWorkspace(name).catch(() => ({ ok: false, message: "Couldn't make it. Try again." }))
+    const r = await createWorkspace(name).catch(failed("Couldn't make it. Try again."))
     setBusy(false)
     if (!r.ok) return setErr(r.message ?? "Couldn't make it. Try again.")
     ref.current?.close()

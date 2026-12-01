@@ -9,7 +9,7 @@ export type Result = { ok: boolean; code?: string; message?: string; name?: stri
 export type SettingsAction =
   | { kind: "rename"; name: string } | { kind: "invite"; emails: string[] } | { kind: "resend"; invite: string } | { kind: "cancel"; invite: string }
   | { kind: "role"; user: string; role: "owner" | "member" } | { kind: "remove"; user: string }
-  | { kind: "myname"; name: string } | { kind: "leave" }
+  | { kind: "myname"; name: string } | { kind: "leave" } | { kind: "delete"; name: string }
 
 // Every control on Settings. Each is one SQL function, which checks that you are an owner and keeps the last owner in place.
 export async function settingsAction(ws: string, a: SettingsAction): Promise<Result> {
@@ -21,6 +21,7 @@ export async function settingsAction(ws: string, a: SettingsAction): Promise<Res
     : a.kind === "cancel" ? await supabase.rpc("cancel_invite", { p_ws: ws, p_invite: a.invite })
     : a.kind === "role" ? await supabase.rpc("set_role", { p_ws: ws, p_user: a.user, p_role: a.role })
     : a.kind === "myname" ? await supabase.rpc("set_my_name", { p_name: a.name })
+    : a.kind === "delete" ? await supabase.rpc("delete_workspace", { p_ws: ws, p_name: a.name })
     : a.kind === "leave" ? await supabase.rpc("leave_workspace", { p_ws: ws })
     : await supabase.rpc("remove_member", { p_ws: ws, p_user: a.user })
   revalidatePath("/settings")

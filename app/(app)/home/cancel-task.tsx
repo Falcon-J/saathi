@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react"
 import { cancelTask } from "../actions"
 import type { TaskView } from "./home"
 import s from "../app.module.css"
+import { failed } from "@/lib/action-error"
 
 export function CancelTask({ ws, task, offline, onDone, onClose }: {
   ws: string; task: TaskView; offline: boolean; onDone: (text: string) => void; onClose: () => void
@@ -16,7 +17,7 @@ export function CancelTask({ ws, task, offline, onDone, onClose }: {
 
   const go = async () => {
     setBusy(true)
-    const r = await cancelTask(ws, task.ref).catch(() => ({ ok: false, message: "Couldn't cancel it. Try again." }))
+    const r = await cancelTask(ws, task.ref).catch(failed("Couldn't cancel it. Try again."))
     setBusy(false)
     if (!r.ok) { setErr(r.message ?? "Couldn't cancel it. Try again."); return }
     ref.current?.close()

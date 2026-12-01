@@ -10,6 +10,7 @@ import { earlier } from "./actions"
 import { GROUPS } from "./groups"
 import s from "../app.module.css"
 import a from "./activity.module.css"
+import { Local } from "../local"
 
 export type Ev = {
   id: number; at: string; kind: string; what: string; who: string; who_kind: "person" | "agent" | "saathi"; me: boolean
@@ -140,7 +141,7 @@ export function Activity({ ws, events, more, since, filters, at }: { ws: string;
           <div className={s.wrap}>
             {offline && (
               <div className={s.off} role="status">
-                <p suppressHydrationWarning>Can&apos;t reach Saathi. Showing activity up to {clock(at)}.</p>
+                <p suppressHydrationWarning>Can&apos;t reach Saathi. Showing activity up to <Local>{() => clock(at)}</Local>.</p>
                 <span className={s.mono}>Trying again in {retryIn} s</span>
                 <button className={`${s.btn} ${s["btn-line"]}`} type="button" onClick={retry}>Retry now</button>
               </div>
@@ -153,7 +154,7 @@ export function Activity({ ws, events, more, since, filters, at }: { ws: string;
               </div>
             )}
             {!n && !filters.q && sums.length > 0 && since.at && (
-              <p className={a.sum}><span suppressHydrationWarning>Since {clock(since.at)}:</span>
+              <p className={a.sum}><span suppressHydrationWarning>Since <Local>{() => clock(since.at!)}</Local>:</span>
                 {sums.map(c => <button key={c[0]} type="button" className={s[c[3]]} onClick={() => push({ ...filters, what: [c[0]] })}>{c[1]} {c[2]}</button>)}
               </p>
             )}
@@ -172,7 +173,7 @@ export function Activity({ ws, events, more, since, filters, at }: { ws: string;
                             aria-label={`${name(e)} ${verb(e)} ${e.ref ?? ""} ${e.title ?? ""}, ${clock(e.at)}`.replace(/\s+/g, " ")}>
                       <Av e={e} />
                       <span className={s.t}><b>{name(e)}</b> {verb(e)} {e.ref && <span className={s.mono}>{e.ref}</span>} {e.title}</span>
-                      <span className={s.m} suppressHydrationWarning>{clock(e.at)}</span>
+                      <span className={s.m} suppressHydrationWarning><Local>{() => clock(e.at)}</Local></span>
                     </button>
                   </li>))}
                 </ul>
@@ -188,7 +189,7 @@ export function Activity({ ws, events, more, since, filters, at }: { ws: string;
         </div>
         <aside className={`${s.pane} ${x ? s.open : ""}`} aria-label="Event detail">
           <div className={s["p-hd"]}>
-            <span className={s.mono} suppressHydrationWarning>{x && `${day(x.at, local)} at ${clock(x.at)}`}</span>
+            <span className={s.mono} suppressHydrationWarning>{x && <Local>{() => `${day(x.at, local)} at ${clock(x.at)}`}</Local>}</span>
             <button className={`${s.btn} ${s["btn-ico"]}`} type="button" aria-label="Close" onClick={() => setSel(null)}><X /></button>
           </div>
           <div className={s["p-bd"]} aria-live="polite">

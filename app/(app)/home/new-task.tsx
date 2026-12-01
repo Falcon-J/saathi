@@ -3,6 +3,7 @@
 import { useState, type RefObject } from "react"
 import { createTask } from "../actions"
 import s from "../app.module.css"
+import { failed } from "@/lib/action-error"
 
 const PRIORITY: [string, number][] = [["Urgent", 4], ["High", 3], ["Normal", 2], ["Low", 1]]
 
@@ -24,7 +25,7 @@ export function NewTask({ ref, ws, open, agents, offline, onCreated }: {
     setBusy(true)
     const r = await createTask(ws, { title, doneWhen, details: v("details"), waitsOn: f.waitsOn, agent: f.agent,
                                      priority: PRIORITY.find(p => p[0] === f.priority)?.[1] ?? 0 })
-      .catch(() => ({ ok: false, ref: undefined, message: "Couldn't create it. Try again." }))
+      .catch(e => ({ ...failed("Couldn't create it. Try again.")(e), ref: undefined }))
     setBusy(false)
     if (!r.ok || !r.ref) { setErr({ server: r.message ?? "Couldn't create it. Try again." }); return }
     onCreated(r.ref, f.waitsOn)

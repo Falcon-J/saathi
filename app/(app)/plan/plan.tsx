@@ -9,6 +9,7 @@ import { useLive } from "../live"
 import { H, W, GX, layout } from "./graph"
 import s from "../app.module.css"
 import p from "./plan.module.css"
+import { Local } from "../local"
 
 type Group = "you" | "work" | "wait" | "done"
 export type PlanTask = {
@@ -119,7 +120,7 @@ export function Plan({ ws, tasks, agents, at }: { ws: string; tasks: PlanTask[];
         <div className={p.stage}>
           {offline && (
             <div className={p.banner} role="status">
-              <span suppressHydrationWarning>Can&apos;t reach Saathi. Showing the plan from {time(at)}.</span>
+              <span suppressHydrationWarning>Can&apos;t reach Saathi. Showing the plan from <Local>{() => time(at)}</Local>.</span>
               <span className={s.mono}>Trying again in {retryIn} s</span>
               <button className={`${s.btn} ${s["btn-line"]}`} type="button" onClick={retry}>Retry now</button>
             </div>

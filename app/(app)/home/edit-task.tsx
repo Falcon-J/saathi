@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react"
 import { updateTask } from "../actions"
 import type { TaskView } from "./home"
 import s from "../app.module.css"
+import { failed } from "@/lib/action-error"
 
 const LEVELS = ["none", "low", "normal", "high", "urgent"]
 const NAMES = ["No priority", "Low", "Normal", "High", "Urgent"]
@@ -26,7 +27,7 @@ export function EditTask({ ws, task, agents, people, offline, onSaved, onClose }
     const patch: Record<string, string | number> = { priority: Number(v("priority")), due: v("due") }
     if (!held) Object.assign(patch, { title: v("title"), done_when: v("done_when"), scope: v("scope"), details: v("details"), assignee: v("assignee") })
     setBusy(true)
-    const r = await updateTask(ws, task.ref, patch).catch(() => ({ ok: false, message: "Couldn't save that. Try again." }))
+    const r = await updateTask(ws, task.ref, patch).catch(failed("Couldn't save that. Try again."))
     setBusy(false)
     if (!r.ok) { setErr({ server: r.message ?? "Couldn't save that. Try again." }); return }
     setErr({})

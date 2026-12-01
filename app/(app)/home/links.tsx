@@ -4,6 +4,7 @@ import { useState } from "react"
 import { linkTasks, unlinkTasks } from "../actions"
 import type { TaskView } from "./home"
 import s from "../app.module.css"
+import { failed } from "@/lib/action-error"
 
 type Open = { ref: string; title: string; group: string }
 
@@ -16,7 +17,7 @@ export function Links({ ws, task, open, offline, onMessage }: {
   const canWait = task.group === "wait"
   const run = async (call: Promise<{ ok: boolean; message?: string }>, okText: string) => {
     setBusy(true)
-    const r = await call.catch(() => ({ ok: false, message: "Couldn't change that link. Try again." }))
+    const r = await call.catch(failed("Couldn't change that link. Try again."))
     setBusy(false)
     onMessage(r.ok ? okText : r.message ?? "Couldn't change that link. Try again.")
   }

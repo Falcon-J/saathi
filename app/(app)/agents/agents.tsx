@@ -8,6 +8,7 @@ import { useLive } from "../live"
 import { COLORS, ICONS, label, Tile } from "../agent-look"
 import s from "../app.module.css"
 import a from "./agents.module.css"
+import { Local } from "../local"
 
 type Held = { ref: string; title: string; status: string; silent_at: string | null; steps_done: number; steps_total: number }
 export type Agent = {
@@ -131,7 +132,7 @@ export function Agents({ ws, wsName, agents, picked, mcpUrl, at }: { ws: string;
           <div className={s.wrap}>
             {offline && (
               <div className={s.off} role="status">
-                <p suppressHydrationWarning>Can&apos;t reach Saathi. Status from {time(at)}.</p>
+                <p suppressHydrationWarning>Can&apos;t reach Saathi. Status from <Local>{() => time(at)}</Local>.</p>
                 <span className={s.mono}>Trying again in {retryIn} s</span>
                 <button className={`${s.btn} ${s["btn-line"]}`} type="button" onClick={retry}>Retry now</button>
               </div>
@@ -158,7 +159,7 @@ export function Agents({ ws, wsName, agents, picked, mcpUrl, at }: { ws: string;
                         <span className={s[TONE[t.tone][1]]} aria-hidden="true">●</span><Tile name={g.name} look={g} />
                         <span className={a.nm}><b>{g.name}</b><small>{g.host ?? g.client}<span className={a.smst}> · {t.text}</span></small></span>
                         <span className={`${a.stt} ${s[TONE[t.tone][1]]}`}><span>{t.text}</span></span>
-                        <span className={`${s.mono} ${a.r} ${a.seen}`} suppressHydrationWarning>{ago(g.seen_at)}</span>
+                        <span className={`${s.mono} ${a.r} ${a.seen}`} suppressHydrationWarning><Local>{() => ago(g.seen_at)}</Local></span>
                         <span className={`${s.mono} ${a.r} ${a.key}`}>{g.key ? `…${g.key.last4}` : ""}</span>
                         <span aria-hidden="true">›</span>
                       </button>
@@ -207,10 +208,10 @@ export function Agents({ ws, wsName, agents, picked, mcpUrl, at }: { ws: string;
                 <dt>Can work on</dt><dd>All tasks in {wsName}</dd>
                 <dt>Done today</dt><dd className={s.mono}>{ag.done_today}</dd>
                 <dt>Key</dt><dd>{ag.key ? <><span className={s.mono}>sk_…{ag.key.last4}</span>
-                  <small suppressHydrationWarning>made {ago(ag.key.created_at)}, used {ago(ag.key.used_at)}</small></> : <span className={s["c-fa"]}>None</span>}</dd>
+                  <small suppressHydrationWarning>made <Local>{() => ago(ag.key!.created_at)}</Local>, used <Local>{() => ago(ag.key!.used_at)}</Local></small></> : <span className={s["c-fa"]}>None</span>}</dd>
               </dl>
               {ag.recent.length > 0 && <ul className={s.hist}>
-                {ag.recent.map((e, i) => <li key={i}><span>{said(e)}</span> <span className={`${s.mono} ${s["c-fa"]}`} suppressHydrationWarning>{ago(e.at)}</span></li>)}
+                {ag.recent.map((e, i) => <li key={i}><span>{said(e)}</span> <span className={`${s.mono} ${s["c-fa"]}`} suppressHydrationWarning><Local>{() => ago(e.at)}</Local></span></li>)}
               </ul>}
             </div>
             <div className={s["p-ft"]}>
