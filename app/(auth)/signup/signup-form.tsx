@@ -15,9 +15,9 @@ const notes: Record<string, string> = {
 }
 const emailPattern = /^[^@\s]+@[^@\s]+\.[^@\s]+$/
 
-export function SignupForm({ error }: { error: string }) {
+export function SignupForm({ error, signin = false }: { error: string; signin?: boolean }) {
   const [state, setState] = useState<State>(error && error !== "expired" ? "cancelled" : "idle")
-  const [note, setNote] = useState(notes[error] ?? notes.idle)
+  const [note, setNote] = useState(notes[error] ?? (signin ? "Use the account you signed up with." : notes.idle))
   const [invalid, setInvalid] = useState(false)
   const [sending, setSending] = useState(false)
   const router = useRouter()
