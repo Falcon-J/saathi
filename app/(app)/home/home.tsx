@@ -12,6 +12,7 @@ import { CancelTask } from "./cancel-task"
 import { Links } from "./links"
 import { FilterBar } from "./filter-bar"
 import { NO_FILTERS, filterRows, filtering, type Filters } from "./filter"
+import { dueLabel, dueState, todayLocal } from "./due"
 import { GettingStarted, type Steps } from "./getting-started"
 import { useLive } from "../live"
 import { NamedTile } from "../agent-look"
@@ -22,7 +23,7 @@ type Near = { ref: string; title: string; group: Group; last?: boolean }
 export type Row = {
   ref: string; title: string; group: Group; status: string; agent: string | null
   steps_done: number; steps_total: number; waits_on: string | null; done_at: string | null; updated_at: string
-  priority: number; mine: boolean; person: string | null; created_at: string
+  priority: number; mine: boolean; person: string | null; created_at: string; due: string | null
 }
 export type HomeData = {
   tasks: Row[]; agents: { id: string; name: string }[]; people: { id: string; name: string; me: boolean }[]
@@ -30,7 +31,7 @@ export type HomeData = {
 }
 type Event = { at: string; kind: string; data: Record<string, string | number>; agent: string | null; by: string | null; me: boolean }
 export type TaskView = Row & {
-  done_when: string | null; details: string | null; scope: string | null; priority: string; assignee: string | null; person: string | null; cancelled_at: string | null; waits_on: string[]; unlocks: string[]; created_at: string
+  done_when: string | null; details: string | null; scope: string | null; priority: string; assignee: string | null; person: string | null; cancelled_at: string | null; waits_on: string[]; unlocks: string[]; created_at: string; due: string | null
   steps: string[]; approved_by: string | null
   review: { summary: string; at: string; scope_ok: boolean | null; passed: number; total: number
             changes: { files?: number; added?: number; removed?: number } | null } | null
@@ -261,6 +262,7 @@ export function Home({ ws, data, task, gs = null, mcp = "", at, full = false }: 
       <dt>Status</dt><dd className={s[CLS[task.group]]}><Glyph g={task.group} />{cap(LABEL[task.group])}</dd>
       <dt>Assigned to</dt><dd><Avatar name={task.agent ?? task.person} human={!task.agent && !!task.person} />{task.agent ?? (task.person ? (task.assignee === "me" ? `${task.person} (you)` : task.person) : "Unassigned")}</dd>
       <dt>Priority</dt><dd>{task.priority === "none" ? <span className={s["c-fa"]}>No priority</span> : cap(task.priority)}</dd>
+      <dt>Due</dt><dd suppressHydrationWarning>{task.due ? <span className={task.group !== "done" && dueState(task.due, todayLocal()) === "overdue" ? s.late : undefined}>{dueLabel(task.due, todayLocal())}</span> : <span className={s["c-fa"]}>No due date</span>}</dd>
       <Links ws={ws} task={task} offline={offline} open={data.tasks.filter(x => x.group !== "done")} onMessage={text => setToast({ text, undo: false })} />
       {task.scope && <><dt>Scope</dt><dd className={s.mono}>{task.scope}</dd></>}
       <dt>Created</dt><dd className={`${s.mono} ${s["c-fa"]}`} suppressHydrationWarning>{since(task.created_at)}</dd>
@@ -322,6 +324,7 @@ export function Home({ ws, data, task, gs = null, mcp = "", at, full = false }: 
                                 aria-label={`${t.ref}, ${t.title}, ${LABEL[t.group]}${t.priority >= 3 ? `, ${t.priority === 4 ? "urgent" : "high"} priority` : ""}`} onClick={() => select(t.ref)}>
                           <Glyph g={t.group} /><span className={s.id}>{t.ref}</span><span className={s.t}>{t.title}</span>
                           {t.priority >= 3 && <span className={`${s.pri} ${t.priority === 4 ? s.urg : ""}`} title={t.priority === 4 ? "Urgent" : "High"} aria-hidden="true"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round"><path d="M6 20v-6M12 20V9M18 20V4" /></svg></span>}
+                          {t.due && t.group !== "done" && <span className={`${s.due} ${dueState(t.due, todayLocal()) === "overdue" ? s.late : ""}`} suppressHydrationWarning>{dueLabel(t.due, todayLocal())}</span>}
                           <span className={s.m}><Meta t={t} /></span><Avatar name={t.agent ?? t.person} human={!t.agent && !!t.person} />
                         </button>
                       </li>
