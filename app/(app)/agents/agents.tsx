@@ -48,6 +48,7 @@ function said(e: Agent["recent"][number]) {
     case "task.released": return `Let go of ${e.task}`
     case "task.question": return `Asked about ${e.task}`
     case "key.created": return `${who} made a key ending ${e.data.last4}`
+    case "agent.renamed": return `${who} renamed it from ${e.data.from}`
     case "agent.paused": return `${who} paused it`
     case "agent.resumed": return `${who} resumed it`
     case "agent.limit": return `${who} set it to ${e.data.max} at a time`
@@ -80,7 +81,8 @@ export function Agents({ ws, wsName, agents, picked, mcpUrl, at }: { ws: string;
   const [tab, setTab] = useState<(typeof TABS)[number]>("Claude Code")
   const [newKey, setNewKey] = useState<string | null>(null)
   const connOpen = useRef(false)
-  const connect = useRef<HTMLDialogElement>(null), keyDlg = useRef<HTMLDialogElement>(null), revokeDlg = useRef<HTMLDialogElement>(null), lookDlg = useRef<HTMLDialogElement>(null)
+  const connect = useRef<HTMLDialogElement>(null), keyDlg = useRef<HTMLDialogElement>(null), revokeDlg = useRef<HTMLDialogElement>(null), lookDlg = useRef<HTMLDialogElement>(null), renameDlg = useRef<HTMLDialogElement>(null)
+  const [newName, setNewName] = useState("")
   const [q, setQ] = useState("")
   const ag = agents.find(g => g.id === sel) ?? agents[0]
   const st = ag && status(ag, at)
@@ -179,7 +181,8 @@ export function Agents({ ws, wsName, agents, picked, mcpUrl, at }: { ws: string;
               <div className={a.who}>
                 <button className={a.pick} type="button" aria-label="Change icon and color" disabled={offline} onClick={() => { setQ(""); lookDlg.current?.showModal() }}>
                   <Tile name={ag.name} look={ag} /><span className={a.pen} aria-hidden="true"><Pencil size={10} strokeWidth={2.25} /></span></button>
-                <div><h2>{ag.name}</h2>
+                <div><h2>{ag.name}<button className={`${s.btn} ${s["btn-ico"]}`} type="button" aria-label="Rename agent" title="Rename" disabled={offline}
+                  onClick={() => { setErr(null); setNewName(ag.name); renameDlg.current?.showModal() }}><Pencil size={13} strokeWidth={2} /></button></h2>
                 <p suppressHydrationWarning>{[ag.host, `seen ${ago(ag.seen_at)}`].filter(Boolean).join(" · ")}</p></div></div>
               {st.silent ? (
                 <div className={a.call}>
@@ -292,6 +295,21 @@ export function Agents({ ws, wsName, agents, picked, mcpUrl, at }: { ws: string;
         </div>
       </dialog>
 
+      <dialog ref={renameDlg} className={s.dlg} aria-labelledby="n-l">
+        <form noValidate onSubmit={e => { e.preventDefault(); if (ag) void run({ kind: "rename", agent: ag.id, name: newName }, r => { renameDlg.current?.close(); setToast(`Renamed to ${r.name ?? newName}.`) }) }}>
+          <div className={a.dbd}>
+            <h2 id="n-l">Rename {ag?.name}</h2>
+            <label htmlFor="agent-name">Name</label>
+            <input className={s.in} id="agent-name" value={newName} maxLength={40} autoComplete="off" autoCapitalize="none" spellCheck={false}
+                   aria-invalid={err ? true : undefined} onChange={e => setNewName(e.target.value)} />
+            {err && <p className={s.err} role="alert">{err}</p>}
+          </div>
+          <div className={`${s["d-ft"]} ${a.end}`}>
+            <button className={`${s.btn} ${s["btn-ghost"]}`} type="button" onClick={() => renameDlg.current?.close()}>Cancel</button>
+            <button className={`${s.btn} ${s["btn-ink"]}`} type="submit" disabled={offline || !newName.trim()}>Save</button>
+          </div>
+        </form>
+      </dialog>
       <dialog ref={revokeDlg} className={s.dlg} aria-labelledby="r-l">
         <div className={a.dbd}>
           {err && <p className={s.err} role="alert">{err}</p>}
