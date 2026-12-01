@@ -22,7 +22,7 @@ test.afterAll(() => page.close())
 test("picking an icon and a color shows on the agent everywhere, and Reset undoes it", async () => {
   await page.getByRole("link", { name: "Agents" }).click()
   await page.getByRole("button", { name: /demo-agent/ }).click()
-  await page.getByRole("button", { name: "Change icon and color for demo-agent" }).click()
+  await page.getByRole("button", { name: "Change icon and color" }).click()
   const dialog = page.getByRole("dialog", { name: "Icon and color for demo-agent" })
 
   // The grid searches by name.
@@ -47,7 +47,7 @@ test("picking an icon and a color shows on the agent everywhere, and Reset undoe
   await expect(page.locator("[data-color=amber] svg").first()).toBeVisible()
 
   await page.getByRole("link", { name: "Agents" }).click()
-  await page.getByRole("button", { name: "Change icon and color for demo-agent" }).click()
+  await page.getByRole("button", { name: "Change icon and color" }).click()
   await dialog.getByRole("button", { name: "Reset icon and color" }).click()
   await expect(dialog.getByRole("button", { name: "Reset icon and color" })).toBeDisabled()
   await dialog.getByRole("button", { name: "Done" }).click()

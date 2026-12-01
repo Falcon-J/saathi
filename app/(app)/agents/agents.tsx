@@ -177,7 +177,7 @@ export function Agents({ ws, wsName, agents, picked, mcpUrl, at }: { ws: string;
           {ag && st && <>
             <div className={s["p-bd"]} aria-live="polite">
               <div className={a.who}>
-                <button className={a.pick} type="button" aria-label={`Change icon and color for ${ag.name}`} disabled={offline} onClick={() => { setQ(""); lookDlg.current?.showModal() }}>
+                <button className={a.pick} type="button" aria-label="Change icon and color" disabled={offline} onClick={() => { setQ(""); lookDlg.current?.showModal() }}>
                   <Tile name={ag.name} look={ag} /><span className={a.pen} aria-hidden="true"><Pencil size={10} strokeWidth={2.25} /></span></button>
                 <div><h2>{ag.name}</h2>
                 <p suppressHydrationWarning>{[ag.host, `seen ${ago(ag.seen_at)}`].filter(Boolean).join(" · ")}</p></div></div>
