@@ -1,6 +1,6 @@
 "use client"
 // Edit a task in place. While an agent works on it only the priority changes; the form says so and offers nothing else.
-import { useRef, useState, type RefObject } from "react"
+import { useEffect, useRef, useState } from "react"
 import { updateTask } from "../actions"
 import type { TaskView } from "./home"
 import s from "../app.module.css"
@@ -8,13 +8,15 @@ import s from "../app.module.css"
 const LEVELS = ["none", "low", "normal", "high", "urgent"]
 const NAMES = ["No priority", "Low", "Normal", "High", "Urgent"]
 
-export function EditTask({ ref, ws, task, agents, offline, onSaved }: {
-  ref: RefObject<HTMLDialogElement | null>; ws: string; task: TaskView; offline: boolean
-  agents: { id: string; name: string }[]; onSaved: (text: string) => void
+// Mounted only while editing, so its labels never sit beside New task's in the page.
+export function EditTask({ ws, task, agents, offline, onSaved, onClose }: {
+  ws: string; task: TaskView; offline: boolean
+  agents: { id: string; name: string }[]; onSaved: (text: string) => void; onClose: () => void
 }) {
+  const ref = useRef<HTMLDialogElement>(null)
+  useEffect(() => { ref.current?.showModal() }, [])
   const [err, setErr] = useState<{ title?: boolean; server?: string }>({})
   const [busy, setBusy] = useState(false)
-  const form = useRef<HTMLFormElement>(null)
   const held = task.status === "working" || task.status === "question"
   const first = LEVELS.indexOf(task.priority)
 
@@ -33,9 +35,8 @@ export function EditTask({ ref, ws, task, agents, offline, onSaved }: {
   }
 
   return (
-    <dialog ref={ref} className={s.dlg} aria-labelledby="e-l" onClose={() => { setErr({}); form.current?.reset() }} onMouseDown={e => { if (e.target === e.currentTarget) ref.current?.close() }}>
-      {/* Closing resets the form to the task as it is now, so a live change never wipes what you are typing. */}
-      <form key={task.ref} ref={form} noValidate onSubmit={e => { e.preventDefault(); void submit(e.currentTarget) }}
+    <dialog ref={ref} className={s.dlg} aria-labelledby="e-l" onClose={onClose} onMouseDown={e => { if (e.target === e.currentTarget) ref.current?.close() }}>
+      <form noValidate onSubmit={e => { e.preventDefault(); void submit(e.currentTarget) }}
             onKeyDown={e => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); e.currentTarget.requestSubmit() } }}>
         <div className={s["d-hd"]}><span id="e-l">Edit {task.ref}</span>
           <button className={`${s.btn} ${s["btn-ico"]}`} type="button" aria-label="Close" onClick={() => ref.current?.close()}><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg></button>

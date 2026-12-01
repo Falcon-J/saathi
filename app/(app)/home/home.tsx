@@ -120,7 +120,7 @@ export function Home({ ws, data, task, gs = null, mcp = "", at, full = false }: 
   const pending = useRef<{ ref: string; d: Decision; timer: number; text: string } | null>(null)
   const noteRef = useRef<HTMLTextAreaElement>(null)
   const dialog = useRef<HTMLDialogElement>(null)
-  const editor = useRef<HTMLDialogElement>(null)
+  const [editing, setEditing] = useState(false)
   const { offline, retryIn, retry } = useLive(ws)
 
   // A decision moves its row at once. It holds only while the server row is the one we decided on:
@@ -223,7 +223,7 @@ export function Home({ ws, data, task, gs = null, mcp = "", at, full = false }: 
     else if (k === "k" || k === "arrowup") { e.preventDefault(); move(-1) }
     else if (k === "a" && reviewing) act({ kind: "approve" })
     else if (k === "s" && reviewing) { e.preventDefault(); sendBack() }
-    else if (k === "e" && task && task.group !== "done" && !decided) { e.preventDefault(); editor.current?.showModal() }
+    else if (k === "e" && task && task.group !== "done" && !decided) { e.preventDefault(); setEditing(true) }
     else if (k === "c") { e.preventDefault(); dialog.current?.showModal() }
     else if (k === "escape") { if (full) home(); else setOpen(false) }
   } })
@@ -314,7 +314,7 @@ export function Home({ ws, data, task, gs = null, mcp = "", at, full = false }: 
           <div className={s["p-hd"]}>
             <span className={s.mono}>{task?.ref}</span>
             {!full && task && <Link className={`${s.btn} ${s["btn-ico"]}`} href={`/tasks/${encodeURIComponent(task.ref)}`} aria-label="Open full page" title="Open full page"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" /></svg></Link>}
-            {task && task.group !== "done" && !decided && <button className={`${s.btn} ${s["btn-ico"]}`} type="button" aria-label="Edit task" title="Edit (E)" onClick={() => editor.current?.showModal()}><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" /></svg></button>}
+            {task && task.group !== "done" && !decided && <button className={`${s.btn} ${s["btn-ico"]}`} type="button" aria-label="Edit task" title="Edit (E)" onClick={() => setEditing(true)}><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" /></svg></button>}
             <button className={`${s.btn} ${s["btn-ico"]}`} type="button" aria-label="Previous task" onClick={() => move(-1)}><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m18 15-6-6-6 6" /></svg></button>
             <button className={`${s.btn} ${s["btn-ico"]}`} type="button" aria-label="Next task" onClick={() => move(1)}><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg></button>
             <button className={`${s.btn} ${s["btn-ico"]} ${s.x}`} type="button" aria-label="Close" onClick={() => full ? home() : setOpen(false)}><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg></button>
@@ -405,7 +405,7 @@ export function Home({ ws, data, task, gs = null, mcp = "", at, full = false }: 
           {toast?.undo && <button className={s.btn} type="button" onClick={undo}>Undo</button>}
         </div>
       </div>
-      {task && <EditTask ref={editor} ws={ws} task={task} agents={data.agents} offline={offline} onSaved={text => setToast({ text, undo: false })} />}
+      {editing && task && <EditTask ws={ws} task={task} agents={data.agents} offline={offline} onClose={() => setEditing(false)} onSaved={text => setToast({ text, undo: false })} />}
       <NewTask ref={dialog} ws={ws} offline={offline} agents={data.agents}
                open={data.tasks.filter(t => t.group !== "done")}
                onCreated={(ref, waitsOn) => {
