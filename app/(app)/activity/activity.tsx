@@ -34,6 +34,8 @@ const verb = (e: Ev) => {
     case "task.progress": return "made progress on"
     case "task.created": return "created"
     case "task.edited": return "edited"
+    case "task.cancelled": return "cancelled"
+    case "task.completed": return "marked done"
     case "task.linked": return `made${d.waits_on ? ` it wait on ${d.waits_on}:` : ""}`
     case "task.unlinked": return "unlinked"
     case "workspace.created": return "created the workspace"
@@ -109,7 +111,7 @@ export function Activity({ ws, events, more, since, filters, at }: { ws: string;
   return (
     <>
       <header className={s.tb} onKeyDown={e => { if (e.key === "Escape") { setPop(false); if (document.activeElement instanceof HTMLInputElement) document.activeElement.blur() } }}>
-        <div className={a.crumb}><span>Activity</span><span className={a.live} title="New events show up as they happen"><i aria-hidden="true" />Live</span></div>
+        <div className={a.crumb}><h1>Activity</h1><span className={a.live} title="New events show up as they happen"><i aria-hidden="true" />Live</span></div>
         <label className={a.srch}>
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
           <input type="search" placeholder="Search activity" aria-label="Search activity" autoComplete="off" defaultValue={filters.q}
