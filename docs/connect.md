@@ -36,6 +36,6 @@ Point it at the address over streamable HTTP with the header above. Nothing in S
 
 ## Limits and problems
 
-- 120 calls a minute per agent. Past that you get 429 with `retry_after`.
-- A revoked or wrong key gets 401.
+- 120 calls a minute per agent. Past that, a tool call returns an error result with code `rate_limited` and `retry_after`, and connecting gets HTTP 429.
+- A revoked or wrong key gets HTTP 401 when connecting, and an `unauthorized` error result on a tool call.
 - Keys never expire on their own. Revoke one from the agent's page.

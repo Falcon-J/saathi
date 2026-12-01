@@ -15,12 +15,12 @@ select is(public.invite(current_setting('t.ws')::uuid, (select array_agg(format(
 select is(public.invite(current_setting('t.ws')::uuid, (select array_agg(format('r%s@example.com', g)) from generate_series(1, 20) g)) ->> 'code', 'rate_limited', 'a batch over 50 in an hour is refused');
 select is((select count(*)::int from app.invites where email like 'r%'), 0, 'and nothing from that batch is saved');
 
-insert into app.events (workspace_id, kind, created_at) values (current_setting('t.ws')::uuid, 'task.created', now() - interval '200 days'),
-  (current_setting('t.ws')::uuid, 'task.created', now() - interval '2 days');
-update app.invites set cancelled_at = now() - interval '40 days' where email = 'p1@example.com';
+select set_config('t.ev', (select count(*)::text from app.events), true);
+update app.invites set cancelled_at = now() - interval '100 days' where email = 'p1@example.com';
+update app.invites set cancelled_at = now() - interval '10 days' where email = 'p2@example.com';
 select app.retention();
-select is((select count(*)::int from app.events where created_at < now() - interval '180 days'), 0, 'activity over 180 days is gone');
-select ok(exists (select 1 from app.events where created_at > now() - interval '3 days' and kind = 'task.created'), 'recent activity stays');
-select is((select count(*)::int from app.invites where email = 'p1@example.com'), 0, 'an invite cancelled 40 days ago is gone');
+select is((select count(*)::int from app.invites where email = 'p1@example.com'), 0, 'an invite cancelled 100 days ago is gone');
+select is((select count(*)::int from app.invites where email = 'p2@example.com'), 1, 'one cancelled 10 days ago stays');
+select is((select count(*)::int from app.events), current_setting('t.ev')::int, 'activity is never purged');
 select * from finish();
 rollback;

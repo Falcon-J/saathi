@@ -1,5 +1,5 @@
--- Hardening: invites are limited to 50 an hour per workspace, and a daily sweep drops data nobody reads again:
--- request receipts after 7 days, activity after 180 days, and closed or expired invites after 30 days.
+-- Hardening: invites are limited to 50 an hour per workspace, and a daily sweep drops closed or expired invites after 90 days.
+-- Activity is kept: approvals, history and unlock counts read it as state.
 
 -- Makes or refreshes one invite per email, and returns the new links' tokens. All or nothing.
 create or replace function public.invite(p_ws uuid, p_emails text[]) returns jsonb
@@ -35,9 +35,7 @@ end $$;
 
 create function app.retention() returns void
 language sql security definer set search_path = '' as $$
-  delete from app.receipts where created_at < now() - interval '7 days';
-  delete from app.events where created_at < now() - interval '180 days';
-  delete from app.invites where coalesce(accepted_at, cancelled_at, expires_at) < now() - interval '30 days';
+  delete from app.invites where coalesce(accepted_at, cancelled_at, expires_at) < now() - interval '90 days';
 $$;
 revoke all on function app.retention() from public, anon, authenticated;
 select cron.schedule('saathi-retention', '17 3 * * *', 'select app.retention()');
