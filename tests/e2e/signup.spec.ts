@@ -91,3 +91,12 @@ test("saying no on GitHub cancels", async ({ page }) => {
   await expect(page.getByText("Cancelled. Nothing was saved.")).toBeVisible()
   await expect(page).toHaveURL(/\/signup$/)
 })
+
+test("sign in is its own page, not a copy of sign up", async ({ page }) => {
+  await page.goto("/signup?signin")
+  await expect(page.getByRole("heading", { name: "Welcome back. Pick up where you left off." })).toBeVisible()
+  await expect(page.getByText("Use the account you signed up with.")).toBeVisible()
+  await expect(page.getByRole("link", { name: "Sign up" })).toBeVisible()
+  await page.goto("/signup")
+  await expect(page.getByRole("heading", { name: "One click, and you're in." })).toBeVisible()
+})
