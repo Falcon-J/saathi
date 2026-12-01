@@ -12,7 +12,7 @@ import { Local } from "../local"
 
 type Held = { ref: string; title: string; status: string; silent_at: string | null; steps_done: number; steps_total: number }
 export type Agent = {
-  id: string; name: string; icon: string | null; color: string | null; client: string; host: string | null; max_at_once: number; paused: boolean
+  id: string; name: string; icon: string | null; color: string | null; client: string; host: string | null; max_at_once: number; can_plan: boolean; paused: boolean
   seen_at: string | null; listening: boolean; created_at: string; holding: Held[]
   key: { last4: string; created_at: string; used_at: string | null } | null
   done_today: number; recent: { at: string; kind: string; data: Record<string, string | number>; task: string | null; me: boolean }[]
@@ -50,6 +50,7 @@ function said(e: Agent["recent"][number]) {
     case "task.question": return `Asked about ${e.task}`
     case "key.created": return `${who} made a key ending ${e.data.last4}`
     case "agent.renamed": return `${who} renamed it from ${e.data.from}`
+    case "agent.permission": return `${who} ${e.data.can_plan ? "let it plan tasks" : "stopped it planning tasks"}`
     case "agent.paused": return `${who} paused it`
     case "agent.resumed": return `${who} resumed it`
     case "agent.limit": return `${who} set it to ${e.data.max} at a time`
@@ -72,7 +73,7 @@ export function Copy({ text, onCopy }: { text: string; onCopy?: () => void }) {
                  onClick={() => { void navigator.clipboard?.writeText(text).then(() => setDone(true), () => {}); onCopy?.() }}>{done ? "Copied" : "Copy"}</button>
 }
 
-export function Agents({ ws, wsName, agents, picked, mcpUrl, at }: { ws: string; wsName: string; agents: Agent[]; picked: string | null; mcpUrl: string; at: string }) {
+export function Agents({ ws, wsName, agents, owner, picked, mcpUrl, at }: { ws: string; wsName: string; agents: Agent[]; owner: boolean; picked: string | null; mcpUrl: string; at: string }) {
   const { offline, retryIn, retry } = useLive(ws)
   const [sel, setSel] = useState(picked)
   const [open, setOpen] = useState(!!picked)
@@ -206,6 +207,10 @@ export function Agents({ ws, wsName, agents, picked, mcpUrl, at }: { ws: string;
                             onChange={e => void run({ kind: "limit", agent: ag.id, max: Number(e.target.value) })}>
                   {Array.from({ length: 10 }, (_, i) => <option key={i} value={i + 1}>{i + 1}</option>)}</select><small>tasks</small></dd>
                 <dt>Can work on</dt><dd>All tasks in {wsName}</dd>
+                <dt><label htmlFor="can-plan">Plans tasks</label></dt>
+                <dd><input id="can-plan" type="checkbox" checked={ag.can_plan} disabled={offline || !owner}
+                           onChange={e => { const on = e.target.checked; void run({ kind: "plan", agent: ag.id, on }, () => setToast(`${ag.name} ${on ? "can now plan tasks" : "can no longer plan tasks"}.`)) }} />
+                  <small>{owner ? "Create, edit and link tasks" : "Only an owner can change this"}</small></dd>
                 <dt>Done today</dt><dd className={s.mono}>{ag.done_today}</dd>
                 <dt>Key</dt><dd>{ag.key ? <><span className={s.mono}>sk_…{ag.key.last4}</span>
                   <small suppressHydrationWarning>made <Local>{() => ago(ag.key!.created_at)}</Local>, used <Local>{() => ago(ag.key!.used_at)}</Local></small></> : <span className={s["c-fa"]}>None</span>}</dd>

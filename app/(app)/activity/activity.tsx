@@ -14,7 +14,7 @@ import { Local } from "../local"
 
 export type Ev = {
   id: number; at: string; kind: string; what: string; who: string; who_kind: "person" | "agent" | "saathi"; me: boolean
-  agent: string | null; ref: string | null; title: string | null; data: { email?: string; person?: string; role?: string; note?: string; answer?: string; name?: string; last4?: string; max?: number; waits_on?: string; from?: string; to?: string; text?: string }
+  agent: string | null; ref: string | null; title: string | null; data: { email?: string; person?: string; role?: string; note?: string; answer?: string; name?: string; last4?: string; can_plan?: boolean; max?: number; waits_on?: string; from?: string; to?: string; text?: string }
 }
 export type Since = { at: string | null; approved: number; finished: number; problems: number }
 export type Filters = { what: string[]; who: "people" | "agents" | null; q: string }
@@ -51,6 +51,7 @@ const verb = (e: Ev) => {
     case "key.created": return `made a key ending ${d.last4} for ${ag}`
     case "key.revoked": return `revoked the key for ${ag}`
     case "agent.connected": return `connected as ${d.name}`
+    case "agent.permission": return d.can_plan ? `let ${ag} plan tasks` : `stopped ${ag} planning tasks`
     case "agent.renamed": return `renamed ${d.from ?? ag} to ${d.to}`
     case "agent.paused": return `paused ${ag}`
     case "agent.resumed": return `resumed ${ag}`
