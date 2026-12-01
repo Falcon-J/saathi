@@ -34,8 +34,11 @@ const verb = (e: Ev) => {
     case "task.progress": return "made progress on"
     case "task.created": return "created"
     case "task.edited": return "edited"
+<<<<<<< HEAD
     case "task.cancelled": return "cancelled"
     case "task.completed": return "marked done"
+=======
+>>>>>>> origin/claude/project-thread-dobrrx
     case "task.linked": return `made${d.waits_on ? ` it wait on ${d.waits_on}:` : ""}`
     case "task.unlinked": return "unlinked"
     case "workspace.created": return "created the workspace"
