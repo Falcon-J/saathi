@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react"
 import { bulkCancel, bulkUpdate } from "../actions"
 import s from "../app.module.css"
+import { failed } from "@/lib/action-error"
 
 const NAMES = ["No priority", "Low", "Normal", "High", "Urgent"]
 
@@ -39,14 +40,14 @@ export function BulkBar({ ws, picked, agents, people, offline, onDone, onClear }
   const n = picked.length
   const change = async (patch: Record<string, string | number>, said: string) => {
     setBusy(true); setErr("")
-    const r = await bulkUpdate(ws, picked, patch).catch(() => ({ ok: false, message: "Couldn't save that. Try again." }))
+    const r = await bulkUpdate(ws, picked, patch).catch(failed("Couldn't save that. Try again."))
     setBusy(false)
     if (!r.ok) return setErr(r.message ?? "Couldn't save that. Try again.")
     onDone(`${said} for ${n} ${n === 1 ? "task" : "tasks"}.`)
   }
   const cancel = async () => {
     setBusy(true); setErr("")
-    const r = await bulkCancel(ws, picked).catch(() => ({ ok: false, message: "Couldn't cancel them. Try again." }))
+    const r = await bulkCancel(ws, picked).catch(failed("Couldn't cancel them. Try again."))
     setBusy(false)
     if (!r.ok) return setErr(r.message ?? "Couldn't cancel them. Try again.")
     setConfirming(false)

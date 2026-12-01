@@ -3,6 +3,7 @@
 import { useState } from "react"
 import { addComment } from "../actions"
 import s from "../app.module.css"
+import { failed } from "@/lib/action-error"
 
 export function CommentBox({ ws, task, offline, onMessage }: { ws: string; task: string; offline: boolean; onMessage: (text: string) => void }) {
   const [text, setText] = useState("")
@@ -11,7 +12,7 @@ export function CommentBox({ ws, task, offline, onMessage }: { ws: string; task:
   const send = async () => {
     if (!text.trim()) return setErr("Write something first.")
     setBusy(true)
-    const r = await addComment(ws, task, text).catch(() => ({ ok: false, message: "Couldn't post that. Try again." }))
+    const r = await addComment(ws, task, text).catch(failed("Couldn't post that. Try again."))
     setBusy(false)
     if (!r.ok) return setErr(r.message ?? "Couldn't post that. Try again.")
     setText(""); setErr(""); onMessage(`Commented on ${task}.`)

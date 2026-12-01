@@ -7,6 +7,8 @@ import { useLive } from "../live"
 import { settingsAction, type Link, type Result, type SettingsAction } from "./actions"
 import s from "../app.module.css"
 import c from "./settings.module.css"
+import { failed } from "@/lib/action-error"
+import { Local } from "../local"
 
 export type View = {
   name: string; role: "owner" | "member"
@@ -42,6 +44,36 @@ function Leave({ name, onLeave, onClose }: { name: string; onLeave: () => Promis
   )
 }
 
+function Delete({ name, onDelete, onClose }: { name: string; onDelete: (typed: string) => Promise<string | null>; onClose: () => void }) {
+  const ref = useRef<HTMLDialogElement>(null)
+  const [typed, setTyped] = useState("")
+  const [err, setErr] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+  useEffect(() => { ref.current?.showModal() }, [])
+  const go = async () => { setBusy(true); const e = await onDelete(typed); setBusy(false); if (e) setErr(e) }
+  return (
+    <dialog ref={ref} className={s.dlg} aria-labelledby="dw-l" onClose={onClose} onMouseDown={e => { if (e.target === e.currentTarget) ref.current?.close() }}>
+      <form onSubmit={e => { e.preventDefault(); if (typed.trim() === name) void go() }}>
+        <div className={s["d-hd"]}><span id="dw-l">Delete {name}?</span></div>
+        <div className={s["d-bd"]}>
+          <ul className={s.cancel}>
+            <li>Its tasks, agents, invites and history are deleted for everyone in it.</li>
+            <li>Agent keys stop working.</li>
+            <li>You can&apos;t bring it back.</li>
+          </ul>
+          <label htmlFor="dw-name">Type the workspace name to confirm</label>
+          <input id="dw-name" value={typed} autoComplete="off" autoFocus onChange={e => { setTyped(e.target.value); setErr(null) }} />
+          {err && <p className={s.err} role="alert">{err}</p>}
+        </div>
+        <div className={s["d-ft"]}>
+          <button className={`${s.btn} ${s["btn-line"]}`} type="button" onClick={() => ref.current?.close()}>Keep it</button>
+          <button className={`${s.btn} ${s["btn-ink"]}`} type="submit" disabled={busy || typed.trim() !== name}>Delete workspace</button>
+        </div>
+      </form>
+    </dialog>
+  )
+}
+
 export function Settings({ ws, view, at }: { ws: string; view: View; at: string }) {
   const { offline, retryIn, retry } = useLive(ws)
   const owner = view.role === "owner"
@@ -52,6 +84,7 @@ export function Settings({ ws, view, at }: { ws: string; view: View; at: string 
   const [mine, setMine] = useState(me?.name ?? "")
   const [mineSaved, setMineSaved] = useState(false)
   const [leaving, setLeaving] = useState(false)
+  const [deleting, setDeleting] = useState(false)
   const [inviting, setInviting] = useState(false)
   const [emails, setEmails] = useState("")
   const [err, setErr] = useState("")
@@ -61,7 +94,7 @@ export function Settings({ ws, view, at }: { ws: string; view: View; at: string 
   const [toast, setToast] = useState<{ text: string; undo?: () => void } | null>(null)
   const timer = useRef(0)
   const note = (text: string, undo?: () => void) => { clearTimeout(timer.current); setToast({ text, undo }); timer.current = window.setTimeout(() => setToast(null), 5000) }
-  const call = (a: SettingsAction): Promise<Result> => settingsAction(ws, a).catch(() => ({ ok: false, message: "Couldn't save that. Try again." }))
+  const call = (a: SettingsAction): Promise<Result> => settingsAction(ws, a).catch(failed("Couldn't save that. Try again."))
   const fail = (r: Result) => note(r.message ?? "Couldn't save that. Try again.")
   const copy = (url: string) => void navigator.clipboard?.writeText(url).catch(() => {})
 
@@ -86,6 +119,12 @@ export function Settings({ ws, view, at }: { ws: string; view: View; at: string 
   const leave = async () => {
     const r = await call({ kind: "leave" })
     if (!r.ok) return r.message ?? "Couldn't save that. Try again."
+    router.push("/home"); router.refresh()
+    return null
+  }
+  const remove = async (typed: string) => {
+    const r = await call({ kind: "delete", name: typed })
+    if (!r.ok) return r.message ?? "Couldn't delete it. Try again."
     router.push("/home"); router.refresh()
     return null
   }
@@ -121,7 +160,7 @@ export function Settings({ ws, view, at }: { ws: string; view: View; at: string 
         <div className={c.wrap}>
           {offline && (
             <div className={s.off} role="status">
-              <p suppressHydrationWarning>Can&apos;t reach Saathi. Showing settings from {new Date(at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}.</p>
+              <p suppressHydrationWarning>Can&apos;t reach Saathi. Showing settings from <Local>{() => new Date(at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}</Local>.</p>
               <span className={s.mono}>Trying again in {retryIn} s</span>
               <button className={`${s.btn} ${s["btn-line"]}`} type="button" onClick={retry}>Retry now</button>
             </div>
@@ -147,6 +186,7 @@ export function Settings({ ws, view, at }: { ws: string; view: View; at: string 
             </form>
             <p className={c.hint}>
               <button className={`${s.btn} ${s["btn-ghost"]}`} type="button" disabled={off} onClick={() => setLeaving(true)}>Leave workspace</button>
+              {owner && <button className={`${s.btn} ${s["btn-ghost"]}`} type="button" disabled={off} onClick={() => setDeleting(true)}>Delete workspace</button>}
             </p>
           </section>
 
@@ -212,6 +252,7 @@ export function Settings({ ws, view, at }: { ws: string; view: View; at: string 
           </section>
         </div>
       </div>
+      {deleting && <Delete name={view.name} onDelete={remove} onClose={() => setDeleting(false)} />}
       {leaving && <Leave name={view.name} onLeave={leave} onClose={() => setLeaving(false)} />}
       <div className={`${s.toast} ${toast ? s.on : ""}`} role="status">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>

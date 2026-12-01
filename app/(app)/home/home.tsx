@@ -12,6 +12,7 @@ import { CancelTask } from "./cancel-task"
 import { Links } from "./links"
 import { FilterBar } from "./filter-bar"
 import { NO_FILTERS, filterRows, filtering, type Filters } from "./filter"
+import { Local } from "../local"
 import { BulkBar } from "./bulk-bar"
 import { CommentBox } from "./comment-box"
 import { dueLabel, dueState, todayLocal } from "./due"
@@ -106,7 +107,7 @@ function Meta({ t }: { t: Row }) {
       <span className={s["c-work"]}>{Math.min(t.steps_done + 1, t.steps_total)} of {t.steps_total}</span></>
   ) : <span className={s["c-work"]}>Working</span>
   if (t.group === "wait") return <span className={s["c-bl"]}>{t.waits_on ? `Waits on ${t.waits_on}` : t.agent ? "Ready" : "No agent free"}</span>
-  return <span className={s["c-fa"]} suppressHydrationWarning>{time(t.done_at)}</span>
+  return <span className={s["c-fa"]} suppressHydrationWarning><Local>{() => time(t.done_at)}</Local></span>
 }
 
 const Node = ({ l }: { l: Near }) => <span className={`${s.node} ${s[l.group === "done" ? "ok" : l.group]}`}><Glyph g={l.group} />{l.ref}</span>
@@ -151,7 +152,8 @@ export function Home({ ws, data, task, gs = null, mcp = "", at, full = false }: 
   // Filters and sort act on what Home holds. While one narrows the list, every match shows.
   const narrowed = filtering(f)
   const found = filterRows(rows, f)
-  const visible = found.filter((t, i, all) => t.group !== "done" || showAll || narrowed || all.findIndex(x => x.group === "done") + 2 > i)
+  // Done rows are cut to the first two however the list is sorted, counting among done rows only.
+  const visible = (() => { let done = 0; return found.filter(t => t.group !== "done" || showAll || narrowed || done++ < 2) })()
   const select = useCallback((ref: string, show = true) => {
     router.replace(full ? `/tasks/${encodeURIComponent(ref)}` : `/home?task=${encodeURIComponent(ref)}`, { scroll: false })
     if (show) setOpen(true)
@@ -266,15 +268,17 @@ export function Home({ ws, data, task, gs = null, mcp = "", at, full = false }: 
       <dt>Status</dt><dd className={s[CLS[task.group]]}><Glyph g={task.group} />{cap(LABEL[task.group])}</dd>
       <dt>Assigned to</dt><dd><Avatar name={task.agent ?? task.person} human={!task.agent && !!task.person} />{task.agent ?? (task.person ? (task.assignee === "me" ? `${task.person} (you)` : task.person) : "Unassigned")}</dd>
       <dt>Priority</dt><dd>{task.priority === "none" ? <span className={s["c-fa"]}>No priority</span> : cap(task.priority)}</dd>
-      <dt>Due</dt><dd suppressHydrationWarning>{task.due ? <span className={task.group !== "done" && dueState(task.due, todayLocal()) === "overdue" ? s.late : undefined}>{dueLabel(task.due, todayLocal())}</span> : <span className={s["c-fa"]}>No due date</span>}</dd>
+      {task.group !== "done" && <><dt>Due</dt><dd>{task.due
+        ? <Local>{() => <span className={dueState(task.due!, todayLocal()) === "overdue" ? s.late : undefined}>{dueLabel(task.due!, todayLocal())}</span>}</Local>
+        : <span className={s["c-fa"]}>No due date</span>}</dd></>}
       <Links ws={ws} task={task} offline={offline} open={data.tasks.filter(x => x.group !== "done")} onMessage={text => setToast({ text, undo: false })} />
       {task.scope && <><dt>Scope</dt><dd className={s.mono}>{task.scope}</dd></>}
-      <dt>Created</dt><dd className={`${s.mono} ${s["c-fa"]}`} suppressHydrationWarning>{since(task.created_at)}</dd>
+      <dt>Created</dt><dd className={`${s.mono} ${s["c-fa"]}`} suppressHydrationWarning><Local>{() => since(task.created_at)}</Local></dd>
     </dl>
   )
   const offBanner = offline && (
     <div className={s.off} role="status">
-      <p suppressHydrationWarning>Can&apos;t reach Saathi. Showing what you had at {time(at)}.</p>
+      <p suppressHydrationWarning>Can&apos;t reach Saathi. Showing what you had at <Local>{() => time(at)}</Local>.</p>
       <span className={s.mono}>Trying again in {retryIn} s</span>
       <button className={`${s.btn} ${s["btn-line"]}`} type="button" onClick={retry}>Retry now</button>
     </div>
@@ -296,7 +300,7 @@ export function Home({ ws, data, task, gs = null, mcp = "", at, full = false }: 
             {!full && offBanner}
             {showSince && !offline && (
               <div className={s.since}>
-                <p suppressHydrationWarning><b>Since {since(data.since.at)}:</b> {data.since.done} done, {data.since.unlocked} unlocked.</p>
+                <p suppressHydrationWarning><b>Since <Local>{() => since(data.since.at)}</Local>:</b> {data.since.done} done, {data.since.unlocked} unlocked.</p>
                 <button className={`${s.btn} ${s["btn-line"]}`} type="button" onClick={() => { caughtUp(); const id = rows.find(t => t.group === "you")?.ref; if (id) select(id) }}>Catch up</button>
                 <button className={`${s.btn} ${s["btn-ico"]}`} type="button" aria-label="Dismiss" onClick={caughtUp}><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg></button>
               </div>
@@ -330,7 +334,7 @@ export function Home({ ws, data, task, gs = null, mcp = "", at, full = false }: 
                                 aria-label={`${t.ref}, ${t.title}, ${LABEL[t.group]}${t.priority >= 3 ? `, ${t.priority === 4 ? "urgent" : "high"} priority` : ""}`} onClick={() => select(t.ref)}>
                           <Glyph g={t.group} /><span className={s.id}>{t.ref}</span><span className={s.t}>{t.title}</span>
                           {t.priority >= 3 && <span className={`${s.pri} ${t.priority === 4 ? s.urg : ""}`} title={t.priority === 4 ? "Urgent" : "High"} aria-hidden="true"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round"><path d="M6 20v-6M12 20V9M18 20V4" /></svg></span>}
-                          {t.due && t.group !== "done" && <span className={`${s.due} ${dueState(t.due, todayLocal()) === "overdue" ? s.late : ""}`} suppressHydrationWarning>{dueLabel(t.due, todayLocal())}</span>}
+                          {t.due && t.group !== "done" && <Local>{() => <span className={`${s.due} ${dueState(t.due!, todayLocal()) === "overdue" ? s.late : ""}`}>{dueLabel(t.due!, todayLocal())}</span>}</Local>}
                           <span className={s.m}><Meta t={t} /></span><Avatar name={t.agent ?? t.person} human={!t.agent && !!t.person} />
                         </button>
                       </li>
@@ -372,7 +376,7 @@ export function Home({ ws, data, task, gs = null, mcp = "", at, full = false }: 
                 )}
                 {task.details && <p className={s.det}>{task.details}</p>}
                 {task.review && <>
-                  <p className={s.who}><b>{task.agent}</b> finished · <span suppressHydrationWarning>{ago(task.review.at)}</span></p>
+                  <p className={s.who}><b>{task.agent}</b> finished · <span suppressHydrationWarning><Local>{() => ago(task.review!.at)}</Local></span></p>
                   <p className={s.say}>{task.review.summary}</p>
                   <ul className={s.proof}>
                     <li><Glyph g={task.review.passed === task.review.total ? "done" : "wait"} /><span>Checks passed</span><span className={s.mono}>{task.review.passed} of {task.review.total}</span></li>
@@ -392,7 +396,7 @@ export function Home({ ws, data, task, gs = null, mcp = "", at, full = false }: 
                   )}
                 </>}
                 {task.question && !decided && <>
-                  <p className={s.who}><b>{task.agent}</b> asked · <span suppressHydrationWarning>{ago(task.question.at)}</span></p>
+                  <p className={s.who}><b>{task.agent}</b> asked · <span suppressHydrationWarning><Local>{() => ago(task.question!.at)}</Local></span></p>
                   <p className={s.say}>{task.question.text}</p>
                   {task.question.options.length > 0 && <div className={s.opts}>{task.question.options.map(o =>
                     <button key={o} className={`${s.btn} ${s["btn-line"]} ${s.mono}`} type="button" disabled={offline} onClick={() => act({ kind: "answer", answer: o })}>{o}</button>)}</div>}
@@ -417,11 +421,11 @@ export function Home({ ws, data, task, gs = null, mcp = "", at, full = false }: 
                   ? <Chain label="Starts when this is approved" a={task.before} b={task} caption={task.before.title} />
                   : <p className={s.calm}>Ready to start. The next free agent picks it up.</p>)}
                 {task.group === "done" && (task.cancelled_at
-                  ? <p className={s.calm} suppressHydrationWarning>Cancelled {since(task.cancelled_at)}.</p>
-                  : <p className={s.calm} suppressHydrationWarning>{task.approved_by ? `Approved by ${task.approved_by}` : "Done"} at {time(task.done_at)}.</p>)}
+                  ? <p className={s.calm} suppressHydrationWarning>Cancelled <Local>{() => since(task.cancelled_at!)}</Local>.</p>
+                  : <p className={s.calm} suppressHydrationWarning>{task.approved_by ? `Approved by ${task.approved_by}` : "Done"} at <Local>{() => time(task.done_at)}</Local>.</p>)}
                 <p className={s.h3}>History</p>
                 <ol className={s.hist}>{task.history.map((e, i) => { const [text, c] = line(e)
-                  return <li key={i} className={c ? s[c] : undefined}><span className={s.mono} suppressHydrationWarning>{since(e.at)}</span><span>{text}</span></li> })}</ol>
+                  return <li key={i} className={c ? s[c] : undefined}><span className={s.mono} suppressHydrationWarning><Local>{() => since(e.at)}</Local></span><span>{text}</span></li> })}</ol>
                 <CommentBox ws={ws} task={task.ref} offline={offline} onMessage={text => setToast({ text, undo: false })} />
               </div>
               <div className={s.side}>{full ? side : <><p className={s.h3}>Details</p>{side}</>}</div>
