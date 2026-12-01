@@ -1,7 +1,8 @@
 "use client"
 // Settings from settings-v1: the workspace name, people and roles, and invites. Only owners can change things.
 // Remove and Cancel wait 5 s so Undo can stop them. Each invite is also emailed when Resend is set up; the link can always be shared by hand.
-import { useRef, useState } from "react"
+import { useEffect, useRef, useState } from "react"
+import { useRouter } from "next/navigation"
 import { useLive } from "../live"
 import { settingsAction, type Link, type Result, type SettingsAction } from "./actions"
 import s from "../app.module.css"
@@ -16,11 +17,41 @@ const initials = (x: string) => x.split(/[\s@.]/).filter(Boolean).slice(0, 2).ma
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/
 const since = (at: string) => { const d = Math.floor((Date.now() - Date.parse(at)) / 864e5); return d < 1 ? "Sent today" : d === 1 ? "Sent yesterday" : `Sent ${d} days ago` }
 
+function Leave({ name, onLeave, onClose }: { name: string; onLeave: () => Promise<string | null>; onClose: () => void }) {
+  const ref = useRef<HTMLDialogElement>(null)
+  const [err, setErr] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+  useEffect(() => { ref.current?.showModal() }, [])
+  const go = async () => { setBusy(true); const e = await onLeave(); setBusy(false); if (e) setErr(e) }
+  return (
+    <dialog ref={ref} className={s.dlg} aria-labelledby="lv-l" onClose={onClose} onMouseDown={e => { if (e.target === e.currentTarget) ref.current?.close() }}>
+      <div className={s["d-hd"]}><span id="lv-l">Leave {name}?</span></div>
+      <div className={s["d-bd"]}>
+        <ul className={s.cancel}>
+          <li>You lose access to its tasks, agents and Activity.</li>
+          <li>Tasks assigned to you become unassigned.</li>
+          <li>An owner has to invite you again to come back.</li>
+        </ul>
+        {err && <p className={s.err} role="alert">{err}</p>}
+      </div>
+      <div className={s["d-ft"]}>
+        <button className={`${s.btn} ${s["btn-line"]}`} type="button" autoFocus onClick={() => ref.current?.close()}>Stay</button>
+        <button className={`${s.btn} ${s["btn-ink"]}`} type="button" disabled={busy} onClick={() => void go()}>Leave workspace</button>
+      </div>
+    </dialog>
+  )
+}
+
 export function Settings({ ws, view, at }: { ws: string; view: View; at: string }) {
   const { offline, retryIn, retry } = useLive(ws)
   const owner = view.role === "owner"
   const [name, setName] = useState(view.name)
   const [saved, setSaved] = useState(false)
+  const me = view.people.find(p => p.me)
+  const router = useRouter()
+  const [mine, setMine] = useState(me?.name ?? "")
+  const [mineSaved, setMineSaved] = useState(false)
+  const [leaving, setLeaving] = useState(false)
   const [inviting, setInviting] = useState(false)
   const [emails, setEmails] = useState("")
   const [err, setErr] = useState("")
@@ -47,6 +78,16 @@ export function Settings({ ws, view, at }: { ws: string; view: View; at: string 
   const rename = async () => {
     const r = await call({ kind: "rename", name })
     if (r.ok) { setName(r.name ?? name); setSaved(true) } else fail(r)
+  }
+  const saveMine = async () => {
+    const r = await call({ kind: "myname", name: mine })
+    if (r.ok) { setMine(r.name ?? mine); setMineSaved(true) } else fail(r)
+  }
+  const leave = async () => {
+    const r = await call({ kind: "leave" })
+    if (!r.ok) return r.message ?? "Couldn't save that. Try again."
+    router.push("/home"); router.refresh()
+    return null
   }
   const send = async () => {
     const list = emails.split(/[,\s]+/).filter(Boolean)
@@ -94,6 +135,19 @@ export function Settings({ ws, view, at }: { ws: string; view: View; at: string 
               {saved && <span className={c.saved} role="status">Saved</span>}
             </form>
             {!owner && <p className={c.hint}>Only owners can change this.</p>}
+          </section>
+
+          <section className={c.blk} aria-labelledby="h-me">
+            <div className={c.bh}><div><h2 id="h-me">You</h2><p>Your name shows on tasks you approve and in Activity.</p></div></div>
+            <label className={c.lbl} htmlFor="my-name">Your name</label>
+            <form className={c.fld} onSubmit={e => { e.preventDefault(); void saveMine() }}>
+              <input className={c.in} id="my-name" value={mine} maxLength={80} autoComplete="off" onChange={e => { setMine(e.target.value); setMineSaved(false) }} />
+              <button className={`${s.btn} ${s["btn-line"]}`} type="submit" disabled={off || !mine.trim() || mine.trim() === me?.name}>Update name</button>
+              {mineSaved && <span className={c.saved} role="status">Name updated</span>}
+            </form>
+            <p className={c.hint}>
+              <button className={`${s.btn} ${s["btn-ghost"]}`} type="button" disabled={off} onClick={() => setLeaving(true)}>Leave workspace</button>
+            </p>
           </section>
 
           <section className={c.blk} aria-labelledby="h-pp">
@@ -158,6 +212,7 @@ export function Settings({ ws, view, at }: { ws: string; view: View; at: string 
           </section>
         </div>
       </div>
+      {leaving && <Leave name={view.name} onLeave={leave} onClose={() => setLeaving(false)} />}
       <div className={`${s.toast} ${toast ? s.on : ""}`} role="status">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>
         <span>{toast?.text}</span>

@@ -89,6 +89,18 @@ test("the invited person signs up from the link and joins", async () => {
   await expect(a.getByText("Waiting ·")).toHaveCount(0, { timeout: 10_000 }) // the owner's list updates, with the invite gone
 })
 
+test("you can change your own name, and leaving says what it costs first", async () => {
+  await b.goto("/settings")
+  await b.getByLabel("Your name").fill("Gus Guest")
+  await b.getByRole("button", { name: "Update name" }).click()
+  await expect(b.getByText("Name updated")).toBeVisible()
+  await b.getByRole("button", { name: "Leave workspace" }).click()
+  const d = b.getByRole("dialog", { name: /^Leave / })
+  await expect(d.getByText("Tasks assigned to you become unassigned.")).toBeVisible()
+  await d.getByRole("button", { name: "Stay" }).click()
+  await expect(d).toBeHidden()
+})
+
 test("a link only works for the email it was sent to", async () => {
   await a.getByRole("button", { name: "Invite", exact: true }).click()
   await a.getByLabel("Emails, separated by commas").fill(stranger)
