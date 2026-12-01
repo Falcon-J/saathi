@@ -1,4 +1,4 @@
-// The six tools. Each one is a single SQL function call; the function checks the key, the fence and the input.
+// The tools. Each one is a single SQL function call; the function checks the key, the fence and the input.
 // Schemas stay lean because tools/list goes into every agent's context (budget: 3 KB). The SQL enforces the limits;
 // zod keeps only the ones the SQL doesn't check.
 import { z } from "zod"
@@ -22,7 +22,7 @@ function toResult({ ok, ...out }: Result): CallToolResult {
 }
 const sleep = (ms: number) => new Promise(r => setTimeout(r, ms))
 
-export function registerTools(server: McpServer, call: Call, client?: string) {
+export function registerTools(server: McpServer, call: Call, client?: string, planner = false) {
   server.registerTool("next_task", {
     description: "Claim the next ready task, or a named one.",
     inputSchema: z.object({
@@ -88,4 +88,39 @@ export function registerTools(server: McpServer, call: Call, client?: string) {
     inputSchema: z.object({ task }),
     annotations: { readOnlyHint: true },
   }, async ({ task }) => toResult(await call("agent_get_task", { p_task: task })))
+
+  server.registerTool("list_tasks", {
+    description: "List tasks, newest first. Filter by status or text.",
+    inputSchema: z.object({ status: z.string().optional(), q: z.string().optional(), limit: z.number().optional().describe("1-50") }),
+    annotations: { readOnlyHint: true },
+  }, async ({ status, q, limit }) => toResult(await call("agent_list_tasks", { p_status: status, p_q: q, p_limit: int(limit, 50) })))
+
+  server.registerTool("add_comment", {
+    description: "Leave a note on a task for the people on it.",
+    inputSchema: z.object({ task, text: z.string() }),
+  }, async ({ task, text }) => toResult(await call("agent_add_comment", { p_task: task, p_text: text })))
+
+  // Planner keys only: an owner turns this on per agent, so a leaked worker key can't create or reshape work.
+  if (!planner) return
+
+  server.registerTool("create_task", {
+    description: "Create a ready task. Split work by passing waits_on.",
+    inputSchema: z.object({
+      title: z.string(), done_when: z.string().optional(), scope: z.string().optional(), details: z.string().optional(),
+      priority: z.number().optional().describe("0 normal, 1 high, 2 urgent"), waits_on: z.array(z.string()).optional(),
+    }),
+  }, async ({ title, done_when, scope, details, priority, waits_on }) => toResult(await call("agent_create_task", {
+    p_title: title, p_done_when: done_when, p_scope: scope, p_details: details, p_priority: int(priority, 2), p_waits_on: waits_on })))
+
+  server.registerTool("update_task", {
+    description: "Edit a task nobody has started, or cancel it with cancel: true.",
+    inputSchema: z.object({ task, patch: z.object({
+      title: z.string().optional(), done_when: z.string().optional(), scope: z.string().optional(), details: z.string().optional(),
+      priority: z.number().optional(), cancel: z.boolean().optional() }) }),
+  }, async ({ task, patch }) => toResult(await call("agent_update_task", { p_task: task, p_patch: patch })))
+
+  server.registerTool("link_tasks", {
+    description: "Make `after` wait for `before`, or unlink them.",
+    inputSchema: z.object({ before: task, after: task, unlink: z.boolean().optional() }),
+  }, async ({ before, after, unlink }) => toResult(await call("agent_link_tasks", { p_before: before, p_after: after, p_unlink: unlink ?? false })))
 }

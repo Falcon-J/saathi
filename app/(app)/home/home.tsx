@@ -61,7 +61,7 @@ function since(at: string) {
 }
 // One history line and its dot colour.
 function line(e: Event): [string, string] {
-  const who = e.me ? "You" : e.by ?? "Someone", d = e.data
+  const who = e.me ? "You" : e.by ?? e.agent ?? "Someone", d = e.data
   switch (e.kind) {
     case "task.created": return [`${who} created it`, "me"]
     case "task.linked": return [`Waits on ${d.waits_on}`, "wait"]
