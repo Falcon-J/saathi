@@ -2,14 +2,16 @@
 // The Agents page from agents-v1: the roster, the open agent in the pane, and Connect, New key and Revoke dialogs.
 // Any event in the workspace nudges a re-read, so a new connection or a silent agent shows up by itself.
 import { useEffect, useRef, useState } from "react"
+import { Pencil } from "lucide-react"
 import { agentAction, type AgentAction, type Result } from "./actions"
 import { useLive } from "../live"
+import { COLORS, ICONS, label, Tile } from "../agent-look"
 import s from "../app.module.css"
 import a from "./agents.module.css"
 
 type Held = { ref: string; title: string; status: string; silent_at: string | null; steps_done: number; steps_total: number }
 export type Agent = {
-  id: string; name: string; client: string; host: string | null; max_at_once: number; paused: boolean
+  id: string; name: string; icon: string | null; color: string | null; client: string; host: string | null; max_at_once: number; paused: boolean
   seen_at: string | null; listening: boolean; created_at: string; holding: Held[]
   key: { last4: string; created_at: string; used_at: string | null } | null
   done_today: number; recent: { at: string; kind: string; data: Record<string, string | number>; task: string | null; me: boolean }[]
@@ -61,7 +63,6 @@ export const command = (tab: (typeof TABS)[number], url: string, key: string) =>
   : tab === "Cursor" ? JSON.stringify({ mcpServers: { saathi: { url, headers: { Authorization: `Bearer ${key}` } } } })
   : `Authorization: Bearer ${key}`
 const X = () => <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>
-const Av = ({ name }: { name: string }) => <span className={s.av} aria-hidden="true">{name.slice(0, 2).toUpperCase()}</span>
 
 export function Copy({ text, onCopy }: { text: string; onCopy?: () => void }) {
   const [done, setDone] = useState(false)
@@ -79,7 +80,8 @@ export function Agents({ ws, wsName, agents, picked, mcpUrl, at }: { ws: string;
   const [tab, setTab] = useState<(typeof TABS)[number]>("Claude Code")
   const [newKey, setNewKey] = useState<string | null>(null)
   const connOpen = useRef(false)
-  const connect = useRef<HTMLDialogElement>(null), keyDlg = useRef<HTMLDialogElement>(null), revokeDlg = useRef<HTMLDialogElement>(null)
+  const connect = useRef<HTMLDialogElement>(null), keyDlg = useRef<HTMLDialogElement>(null), revokeDlg = useRef<HTMLDialogElement>(null), lookDlg = useRef<HTMLDialogElement>(null)
+  const [q, setQ] = useState("")
   const ag = agents.find(g => g.id === sel) ?? agents[0]
   const st = ag && status(ag, at)
   const joined = conn?.agent ? agents.find(g => g.id === conn.agent && g.seen_at) : undefined
@@ -151,7 +153,7 @@ export function Agents({ ws, wsName, agents, picked, mcpUrl, at }: { ws: string;
                   return (
                     <li key={g.id}>
                       <button className={a.ag} type="button" aria-current={g.id === ag?.id || undefined} aria-label={`${g.name}, ${t.text}`} onClick={() => pick(g.id)}>
-                        <span className={s[TONE[t.tone][1]]} aria-hidden="true">●</span><Av name={g.name} />
+                        <span className={s[TONE[t.tone][1]]} aria-hidden="true">●</span><Tile name={g.name} look={g} />
                         <span className={a.nm}><b>{g.name}</b><small>{g.host ?? g.client}<span className={a.smst}> · {t.text}</span></small></span>
                         <span className={`${a.stt} ${s[TONE[t.tone][1]]}`}><span>{t.text}</span></span>
                         <span className={`${s.mono} ${a.r} ${a.seen}`} suppressHydrationWarning>{ago(g.seen_at)}</span>
@@ -174,7 +176,10 @@ export function Agents({ ws, wsName, agents, picked, mcpUrl, at }: { ws: string;
           </div>
           {ag && st && <>
             <div className={s["p-bd"]} aria-live="polite">
-              <div className={a.who}><Av name={ag.name} /><div><h2>{ag.name}</h2>
+              <div className={a.who}>
+                <button className={a.pick} type="button" aria-label="Change icon and color" disabled={offline} onClick={() => { setQ(""); lookDlg.current?.showModal() }}>
+                  <Tile name={ag.name} look={ag} /><span className={a.pen} aria-hidden="true"><Pencil size={10} strokeWidth={2.25} /></span></button>
+                <div><h2>{ag.name}</h2>
                 <p suppressHydrationWarning>{[ag.host, `seen ${ago(ag.seen_at)}`].filter(Boolean).join(" · ")}</p></div></div>
               {st.silent ? (
                 <div className={a.call}>
@@ -253,6 +258,37 @@ export function Agents({ ws, wsName, agents, picked, mcpUrl, at }: { ws: string;
         </div>
         <div className={`${s["d-ft"]} ${a.end}`}>
           <button className={`${s.btn} ${s["btn-acc"]}`} type="button" onClick={() => keyDlg.current?.close()}>Done</button>
+        </div>
+      </dialog>
+
+      <dialog ref={lookDlg} className={s.dlg} aria-labelledby="l-l">
+        <div className={a.dbd}>
+          <h2 id="l-l">Icon and color for {ag?.name}</h2>
+          <input className={s.in} type="search" aria-label="Search icons" placeholder="Search icons" autoComplete="off" value={q} onChange={e => setQ(e.target.value)} />
+          {err && <p className={s.err} role="alert">{err}</p>}
+          {(() => {
+            const names = Object.keys(ICONS).filter(n => label(n).includes(q.trim().toLowerCase()))
+            return names.length ? (
+              <div className={a.icons}>
+                {names.map(n => { const Icon = ICONS[n]; return (
+                  <button key={n} type="button" aria-label={label(n)} title={label(n)} aria-pressed={ag?.icon === n} disabled={offline}
+                          onClick={() => ag && void run({ kind: "look", agent: ag.id, icon: n, color: ag.color })}><Icon size={18} strokeWidth={1.75} aria-hidden="true" /></button>
+                ) })}
+              </div>
+            ) : <p className={a.none} role="status">No icon matches “{q.trim()}”.</p>
+          })()}
+          <div className={a.swatches} role="group" aria-label="Color">
+            {[null, ...COLORS].map(c => (
+              <button key={c ?? "default"} type="button" aria-label={c ?? "Default"} title={c ?? "Default"} aria-pressed={(ag?.color ?? null) === c} disabled={offline}
+                      data-color={c ?? undefined} style={c ? { "--c": `var(--agent-${c})` } as React.CSSProperties : undefined}
+                      onClick={() => ag && void run({ kind: "look", agent: ag.id, icon: ag.icon, color: c })} />
+            ))}
+          </div>
+        </div>
+        <div className={`${s["d-ft"]} ${a.end}`}>
+          <button className={`${s.btn} ${s["btn-ghost"]}`} type="button" disabled={offline || !(ag?.icon || ag?.color)}
+                  onClick={() => ag && void run({ kind: "look", agent: ag.id, icon: null, color: null })}>Reset icon and color</button>
+          <button className={`${s.btn} ${s["btn-acc"]}`} type="button" onClick={() => lookDlg.current?.close()}>Done</button>
         </div>
       </dialog>
 

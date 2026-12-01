@@ -224,3 +224,5 @@
   .dlg form{display:flex;flex-direction:column;min-height:100%}.d-bd{flex:1}
   .toast{left:8px;right:8px;transform:translateY(12px)}.toast.on{transform:none}.toast span{flex:1}
 }
+.av[data-color]{color:var(--c);background:color-mix(in srgb,var(--c) 14%,var(--surface-2))}
+.av svg{display:block}

@@ -9,6 +9,7 @@ import { decide, markVisit, type Decision } from "../actions"
 import { NewTask } from "./new-task"
 import { GettingStarted, type Steps } from "./getting-started"
 import { useLive } from "../live"
+import { NamedTile } from "../agent-look"
 import s from "../app.module.css"
 
 type Group = "you" | "work" | "wait" | "done"
@@ -82,7 +83,7 @@ export function Glyph({ g }: { g: Group | "next" }) {
   )
 }
 export const Avatar = ({ name }: { name: string | null }) =>
-  name ? <span className={s.av} title={name} aria-hidden="true">{name[0]}</span> : <span className={`${s.av} ${s.none}`} title="No agent" aria-hidden="true" />
+  name ? <NamedTile name={name} /> : <span className={`${s.av} ${s.none}`} title="No agent" aria-hidden="true" />
 
 function Meta({ t }: { t: Row }) {
   if (t.group === "you") return <span className={s["c-you"]}>{t.status === "question" ? "Question" : "Review"}</span>
