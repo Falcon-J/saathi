@@ -57,6 +57,27 @@ for (const scheme of ["light", "dark"] as const) {
   }
 }
 
+test("the dot field shows in the gutters, and nothing overflows sideways", async ({ browser }) => {
+  for (const width of [1440, 820, 360]) {
+    const ctx = await browser.newContext({ viewport: { width, height: 900 }, reducedMotion: "reduce" })
+    const page = await ctx.newPage()
+    await page.goto("/")
+    // A solid background on .landing would hide the fixed canvas behind it.
+    expect(await page.locator(".landing").evaluate(e => getComputedStyle(e).backgroundColor)).toBe("rgba(0, 0, 0, 0)")
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true)
+    await ctx.close()
+  }
+})
+
+test("footer link columns sit in one row from tablet up", async ({ browser }) => {
+  const ctx = await browser.newContext({ viewport: { width: 820, height: 900 } })
+  const page = await ctx.newPage()
+  await page.goto("/")
+  const tops = await page.locator(".foot .col h4").evaluateAll(els => els.map(e => Math.round(e.getBoundingClientRect().top + scrollY)))
+  expect(new Set(tops).size).toBe(1)
+  await ctx.close()
+})
+
 // Screenshots for the side-by-side check against plan/landing-v6. They are not assertions.
 test("design shots", async ({ browser }) => {
   for (const scheme of ["light", "dark"] as const) {
