@@ -52,6 +52,20 @@ export async function addComment(ws: string, task: string, text: string): Promis
   return data as { ok: boolean; message?: string }
 }
 
+// Change or cancel several tasks at once. All or nothing, decided in SQL.
+export async function bulkUpdate(ws: string, tasks: string[], patch: Record<string, string | number>): Promise<{ ok: boolean; message?: string; count?: number }> {
+  const { data, error } = await (await serverClient()).rpc("bulk_update_tasks", { p_ws: ws, p_tasks: tasks, p_patch: patch })
+  revalidatePath("/home")
+  if (error || !data) return { ok: false, message: "Couldn't save that. Try again." }
+  return data as { ok: boolean; message?: string; count?: number }
+}
+export async function bulkCancel(ws: string, tasks: string[]): Promise<{ ok: boolean; message?: string; count?: number }> {
+  const { data, error } = await (await serverClient()).rpc("bulk_cancel_tasks", { p_ws: ws, p_tasks: tasks })
+  revalidatePath("/home")
+  if (error || !data) return { ok: false, message: "Couldn't cancel them. Try again." }
+  return data as { ok: boolean; message?: string; count?: number }
+}
+
 // Cancel a task, or mark done one that is yours. The SQL function frees any agent and moves what waited on it.
 export async function cancelTask(ws: string, task: string): Promise<{ ok: boolean; message?: string }> {
   const { data, error } = await (await serverClient()).rpc("cancel_task", { p_ws: ws, p_task: task })

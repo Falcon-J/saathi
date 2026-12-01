@@ -12,6 +12,7 @@ import { CancelTask } from "./cancel-task"
 import { Links } from "./links"
 import { FilterBar } from "./filter-bar"
 import { NO_FILTERS, filterRows, filtering, type Filters } from "./filter"
+import { BulkBar } from "./bulk-bar"
 import { CommentBox } from "./comment-box"
 import { dueLabel, dueState, todayLocal } from "./due"
 import { GettingStarted, type Steps } from "./getting-started"
@@ -132,6 +133,7 @@ export function Home({ ws, data, task, gs = null, mcp = "", at, full = false }: 
   const pending = useRef<{ ref: string; d: Decision; timer: number; text: string } | null>(null)
   const noteRef = useRef<HTMLTextAreaElement>(null)
   const dialog = useRef<HTMLDialogElement>(null)
+  const [picked, setPicked] = useState<string[]>([])
   const [editing, setEditing] = useState(false)
   const [cancelling, setCancelling] = useState(false)
   const { offline, retryIn, retry } = useLive(ws)
@@ -321,7 +323,9 @@ export function Home({ ws, data, task, gs = null, mcp = "", at, full = false }: 
                   <h2 className={`${s.sec} ${g === "you" ? s.you : ""}`} id={`h-${g}`}>{name} <span className={s.mono}>{all.length}</span></h2>
                   <ul className={s.rows}>
                     {shown.map(t => (
-                      <li key={t.ref}>
+                      <li key={t.ref} className={s.pk}>
+                        {t.group !== "done" && <input type="checkbox" aria-label={`Select ${t.ref}`} checked={picked.includes(t.ref)}
+                               onChange={e => setPicked(p => e.target.checked ? [...p, t.ref] : p.filter(x => x !== t.ref))} />}
                         <button className={s.row} type="button" aria-current={t.ref === task?.ref || undefined}
                                 aria-label={`${t.ref}, ${t.title}, ${LABEL[t.group]}${t.priority >= 3 ? `, ${t.priority === 4 ? "urgent" : "high"} priority` : ""}`} onClick={() => select(t.ref)}>
                           <Glyph g={t.group} /><span className={s.id}>{t.ref}</span><span className={s.t}>{t.title}</span>
@@ -336,6 +340,8 @@ export function Home({ ws, data, task, gs = null, mcp = "", at, full = false }: 
                 </section>
               )
             })}
+            {picked.length > 0 && <BulkBar ws={ws} picked={picked} agents={data.agents} people={data.people} offline={offline}
+                                           onDone={text => { setPicked([]); setToast({ text, undo: false }) }} onClear={() => setPicked([])} />}
             <div className={s.keys} aria-hidden="true"><span><kbd>J</kbd><kbd>K</kbd> move</span><span><kbd>A</kbd> approve</span><span><kbd>S</kbd> send back</span><span><kbd>E</kbd> edit</span><span><kbd>/</kbd> search</span><span><kbd>C</kbd> new task</span><span><kbd>Esc</kbd> close</span></div>
           </div>
         </div>
