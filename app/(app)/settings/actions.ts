@@ -2,9 +2,10 @@
 import { revalidatePath } from "next/cache"
 import { serverClient } from "@/lib/supabase"
 import { siteUrl } from "@/lib/mcp-url"
+import { sendInvites } from "@/lib/invite-mail"
 
 export type Link = { email: string; url: string }
-export type Result = { ok: boolean; code?: string; message?: string; name?: string; links?: Link[] }
+export type Result = { ok: boolean; code?: string; message?: string; name?: string; links?: Link[]; emailed?: string[] }
 export type SettingsAction =
   | { kind: "rename"; name: string } | { kind: "invite"; emails: string[] } | { kind: "resend"; invite: string } | { kind: "cancel"; invite: string }
   | { kind: "role"; user: string; role: "owner" | "member" } | { kind: "remove"; user: string }
@@ -25,5 +26,12 @@ export async function settingsAction(ws: string, a: SettingsAction): Promise<Res
   if (!r.ok) return { ok: false, code: r.code, message: r.message }
   const base = await siteUrl()
   const links = (r.invites ?? (r.token ? [{ email: r.email!, token: r.token }] : [])).map(i => ({ email: i.email, url: `${base}/invite/${i.token}` }))
-  return { ok: true, name: r.name, links: links.length ? links : undefined }
+  // Each new link is also emailed when Resend is set up. A failed email leaves the link to share by hand.
+  let emailed: string[] = []
+  if (links.length) {
+    const { data: view } = await supabase.rpc("settings_view", { p_ws: ws })
+    const v = (view ?? {}) as { name?: string; people?: { me: boolean; name: string }[] }
+    emailed = await sendInvites(links, v.name ?? "a workspace", v.people?.find(p => p.me)?.name ?? "Someone", {})
+  }
+  return { ok: true, name: r.name, links: links.length ? links : undefined, emailed: emailed.length ? emailed : undefined }
 }
