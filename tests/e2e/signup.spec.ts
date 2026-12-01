@@ -15,8 +15,8 @@ async function requestLink(page: Page, email: string) {
 test("signed-out people are sent to sign up", async ({ page }) => {
   await page.goto("/home")
   await expect(page).toHaveURL(/\/signup$/)
-  await expect(page.getByRole("heading", { name: "One click, and you're in." })).toBeVisible()
-  await expect(page.getByText("Name and email only. No code access.")).toBeVisible()
+  await expect(page.getByRole("heading", { name: "Create your Saathi account" })).toBeVisible()
+  await expect(page.getByText("We read your name and email only. No code access.")).toBeVisible()
 })
 
 test("the email link signs you up once, and signs you in after that", async ({ page }) => {
@@ -33,7 +33,7 @@ test("the email link signs you up once, and signs you in after that", async ({ p
   await expect(page.getByRole("button", { name: /^SAA-1, Fix the typo in README/ })).toBeVisible()
 
   await page.getByRole("button", { name: "Sign out" }).click()
-  await expect(page.getByText("Sign in", { exact: true }).first()).toBeVisible()
+  await expect(page.getByRole("heading", { name: "Log in to Saathi" })).toBeVisible()
   await page.goto(await requestLink(page, email))
   await expect(page.getByRole("button", { name: /^SAA-1, Fix the typo in README/ })).toBeVisible()
   expect(workspacesOf(email)).toBe("1")
@@ -94,9 +94,11 @@ test("saying no on GitHub cancels", async ({ page }) => {
 
 test("sign in is its own page, not a copy of sign up", async ({ page }) => {
   await page.goto("/signup?signin")
-  await expect(page.getByRole("heading", { name: "Welcome back. Pick up where you left off." })).toBeVisible()
+  await expect(page.getByRole("heading", { name: "Log in to Saathi" })).toBeVisible()
   await expect(page.getByText("Use the account you signed up with.")).toBeVisible()
   await expect(page.getByRole("link", { name: "Sign up" })).toBeVisible()
   await page.goto("/signup")
-  await expect(page.getByRole("heading", { name: "One click, and you're in." })).toBeVisible()
+  await expect(page.getByRole("heading", { name: "Create your Saathi account" })).toBeVisible()
+  await expect(page.getByRole("link", { name: "Log in" })).toBeVisible()
+  await expect(page.locator("canvas[aria-hidden]")).toHaveCount(1)
 })

@@ -20,7 +20,11 @@ test.beforeAll(async ({ browser }) => {
 test.afterAll(() => page.close())
 
 test("the feed shows what happened, newest first, and opens an event beside the list", async () => {
-  await page.getByRole("link", { name: "Activity" }).click()
+  // Home refreshes itself while the demo agent finishes, which can swallow a click made mid-render, so click until it lands.
+  await expect(async () => {
+    await page.getByRole("link", { name: "Activity" }).click({ timeout: 2_000 })
+    await expect(page).toHaveURL(/\/activity/, { timeout: 2_000 })
+  }).toPass({ timeout: 20_000 })
   await expect(page.getByRole("heading", { name: "Activity" })).toBeVisible()
   const today = page.getByRole("region", { name: "Today" })
   await expect(today).toContainText("picked up") // the demo agent's claim
