@@ -1,7 +1,7 @@
 -- Cancel a task (frees its agent, unblocks what waited, leaves lists) and finish a task that is yours.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(18);
+select plan(17);
 
 insert into auth.users (id, email, raw_user_meta_data, aud, role) values
   ('cccccccc-1111-1111-1111-cccccccccccc', 'cancel@example.com', '{"full_name":"Cam"}', 'authenticated', 'authenticated'),
