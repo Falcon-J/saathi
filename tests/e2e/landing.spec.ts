@@ -70,3 +70,9 @@ test("design shots", async ({ browser }) => {
     }
   }
 })
+
+test("pages carry the security headers", async ({ request }) => {
+  const res = await request.get("/")
+  expect(res.headers()["x-content-type-options"]).toBe("nosniff")
+  expect(res.headers()["x-frame-options"]).toBe("DENY")
+})
