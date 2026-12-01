@@ -59,6 +59,22 @@ export async function completeTask(ws: string, task: string): Promise<{ ok: bool
   return data as { ok: boolean; message?: string }
 }
 
+// "A waits on B" is link(before = B, after = A). Both are one SQL call, and the SQL refuses a loop or a task that has started.
+export async function linkTasks(ws: string, before: string, after: string): Promise<{ ok: boolean; message?: string }> {
+  const { data, error } = await (await serverClient()).rpc("link_tasks", { p_ws: ws, p_before: before, p_after: after })
+  revalidatePath("/home")
+  revalidatePath(`/tasks/${encodeURIComponent(after)}`)
+  if (error || !data) return { ok: false, message: "Couldn't change that link. Try again." }
+  return data as { ok: boolean; message?: string }
+}
+export async function unlinkTasks(ws: string, before: string, after: string): Promise<{ ok: boolean; message?: string }> {
+  const { data, error } = await (await serverClient()).rpc("unlink_tasks", { p_ws: ws, p_before: before, p_after: after })
+  revalidatePath("/home")
+  revalidatePath(`/tasks/${encodeURIComponent(after)}`)
+  if (error || !data) return { ok: false, message: "Couldn't change that link. Try again." }
+  return data as { ok: boolean; message?: string }
+}
+
 // Catch up or dismiss the "Since" line.
 export async function markVisit(ws: string) {
   await (await serverClient()).rpc("mark_visit", { p_ws: ws })
