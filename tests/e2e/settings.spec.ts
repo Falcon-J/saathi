@@ -91,7 +91,11 @@ test("the invited person signs up from the link and joins", async () => {
 
 test("you can change your own name, and leaving says what it costs first", async () => {
   await b.goto("/settings")
+  const was = guest.split("@")[0] // later tests find this person by that name, so put it back
   await b.getByLabel("Your name").fill("Gus Guest")
+  await b.getByRole("button", { name: "Update name" }).click()
+  await expect(b.getByText("Name updated")).toBeVisible()
+  await b.getByLabel("Your name").fill(was)
   await b.getByRole("button", { name: "Update name" }).click()
   await expect(b.getByText("Name updated")).toBeVisible()
   await b.getByRole("button", { name: "Leave workspace" }).click()
