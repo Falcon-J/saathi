@@ -5,9 +5,10 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { decide, markVisit, type Decision } from "../actions"
+import { completeTask, decide, markVisit, type Decision } from "../actions"
 import { NewTask } from "./new-task"
 import { EditTask } from "./edit-task"
+import { CancelTask } from "./cancel-task"
 import { GettingStarted, type Steps } from "./getting-started"
 import { useLive } from "../live"
 import { NamedTile } from "../agent-look"
@@ -25,7 +26,7 @@ export type HomeData = {
 }
 type Event = { at: string; kind: string; data: Record<string, string | number>; agent: string | null; by: string | null; me: boolean }
 export type TaskView = Row & {
-  done_when: string | null; details: string | null; scope: string | null; priority: string; assignee: string | null; created_at: string
+  done_when: string | null; details: string | null; scope: string | null; priority: string; assignee: string | null; cancelled_at: string | null; unlocks: string[]; created_at: string
   steps: string[]; approved_by: string | null
   review: { summary: string; at: string; scope_ok: boolean | null; passed: number; total: number
             changes: { files?: number; added?: number; removed?: number } | null } | null
@@ -64,6 +65,8 @@ function line(e: Event): [string, string] {
     case "task.approved": return [`${who} approved it`, "ok"]
     case "task.sent_back": return [`${who} sent it back: ${d.note}`, "me"]
     case "task.edited": return [`${who} edited ${String(d.fields).replaceAll("_", " ").replaceAll(",", ", ")}`, "me"]
+    case "task.cancelled": return [`${who} cancelled it`, "wait"]
+    case "task.completed": return [`${who} marked it done`, "ok"]
     case "task.unlocked": return [`Unlocked by ${d.by}`, "work"]
     case "task.silent": return [`${e.agent ?? "The agent"} went quiet`, "wait"]
     case "task.released": return [d.reason === "stopped" ? `${who} stopped it` : d.reason === "lease" ? "Its lease ended" : d.reason === "revoked" ? "Its key was revoked" : `${e.agent ?? "The agent"} let it go`, "wait"]
@@ -121,6 +124,7 @@ export function Home({ ws, data, task, gs = null, mcp = "", at, full = false }: 
   const noteRef = useRef<HTMLTextAreaElement>(null)
   const dialog = useRef<HTMLDialogElement>(null)
   const [editing, setEditing] = useState(false)
+  const [cancelling, setCancelling] = useState(false)
   const { offline, retryIn, retry } = useLive(ws)
 
   // A decision moves its row at once. It holds only while the server row is the one we decided on:
@@ -204,6 +208,13 @@ export function Home({ ws, data, task, gs = null, mcp = "", at, full = false }: 
   }
   const decided = !!task && held(task)
   const reviewing = task && task.status === "review" && !decided
+  const mineToFinish = !!task && task.assignee === "me" && task.status === "ready" && !decided
+  const cancellable = !!task && task.group !== "done" && !decided
+  const finish = async () => {
+    if (!task) return
+    const r = await completeTask(ws, task.ref).catch(() => ({ ok: false, message: undefined }))
+    setToast({ text: r.ok ? `Marked ${task.ref} done.` : r.message ?? "Couldn't save that. Try again.", undo: false })
+  }
   const stoppable = task && ["working", "question"].includes(task.status) && !decided
   const caughtUp = () => { setSinceSeen(data.since.at); void markVisit(ws) }
   const showSince = !full && sinceSeen !== data.since.at && data.since.done + data.since.unlocked > 0
@@ -380,7 +391,9 @@ export function Home({ ws, data, task, gs = null, mcp = "", at, full = false }: 
                 {task.group === "wait" && (task.before
                   ? <Chain label="Starts when this is approved" a={task.before} b={task} caption={task.before.title} />
                   : <p className={s.calm}>Ready to start. The next free agent picks it up.</p>)}
-                {task.group === "done" && <p className={s.calm} suppressHydrationWarning>Approved by {task.approved_by ?? "you"} at {time(task.done_at)}.</p>}
+                {task.group === "done" && (task.cancelled_at
+                  ? <p className={s.calm} suppressHydrationWarning>Cancelled {since(task.cancelled_at)}.</p>
+                  : <p className={s.calm} suppressHydrationWarning>{task.approved_by ? `Approved by ${task.approved_by}` : "Done"} at {time(task.done_at)}.</p>)}
                 <p className={s.h3}>History</p>
                 <ol className={s.hist}>{task.history.map((e, i) => { const [text, c] = line(e)
                   return <li key={i} className={c ? s[c] : undefined}><span className={s.mono} suppressHydrationWarning>{since(e.at)}</span><span>{text}</span></li> })}</ol>
@@ -388,8 +401,10 @@ export function Home({ ws, data, task, gs = null, mcp = "", at, full = false }: 
               <div className={s.side}>{full ? side : <><p className={s.h3}>Details</p>{side}</>}</div>
             </>}
           </div>
-          {(reviewing || stoppable) && (
+          {(reviewing || stoppable || cancellable) && (
             <div className={s["p-ft"]}>
+              {cancellable && <button className={`${s.btn} ${s["btn-ghost"]}`} type="button" style={{ marginRight: "auto" }} disabled={offline} onClick={() => setCancelling(true)}>Cancel task</button>}
+              {mineToFinish && <button className={`${s.btn} ${s["btn-acc"]}`} type="button" disabled={offline} onClick={() => void finish()}>Mark done</button>}
               {reviewing ? <>
                 <button className={`${s.btn} ${note === null ? s["btn-ghost"] : s["btn-line"]}`} type="button" disabled={offline} onClick={sendBack}>{note === null ? <>Send back <kbd>S</kbd></> : "Send to agent"}</button>
                 <button className={`${s.btn} ${s["btn-acc"]}`} type="button" disabled={offline} onClick={() => act({ kind: "approve" })}>Approve <kbd>A</kbd></button>
@@ -405,6 +420,7 @@ export function Home({ ws, data, task, gs = null, mcp = "", at, full = false }: 
           {toast?.undo && <button className={s.btn} type="button" onClick={undo}>Undo</button>}
         </div>
       </div>
+      {cancelling && task && <CancelTask ws={ws} task={task} offline={offline} onClose={() => setCancelling(false)} onDone={text => { setToast({ text, undo: false }); if (full) home() }} />}
       {editing && task && <EditTask ws={ws} task={task} agents={data.agents} offline={offline} onClose={() => setEditing(false)} onSaved={text => setToast({ text, undo: false })} />}
       <NewTask ref={dialog} ws={ws} offline={offline} agents={data.agents}
                open={data.tasks.filter(t => t.group !== "done")}
