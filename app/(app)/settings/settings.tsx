@@ -1,6 +1,6 @@
 "use client"
 // Settings from settings-v1: the workspace name, people and roles, and invites. Only owners can change things.
-// Remove and Cancel wait 5 s so Undo can stop them. An invite is a link to share: Saathi sends no email for it.
+// Remove and Cancel wait 5 s so Undo can stop them. Each invite is also emailed when Resend is set up; the link can always be shared by hand.
 import { useRef, useState } from "react"
 import { useLive } from "../live"
 import { settingsAction, type Link, type Result, type SettingsAction } from "./actions"
@@ -25,6 +25,7 @@ export function Settings({ ws, view, at }: { ws: string; view: View; at: string 
   const [emails, setEmails] = useState("")
   const [err, setErr] = useState("")
   const [links, setLinks] = useState<Link[]>([])
+  const [emailed, setEmailed] = useState<string[]>([])
   const [hidden, setHidden] = useState<string[]>([])
   const [toast, setToast] = useState<{ text: string; undo?: () => void } | null>(null)
   const timer = useRef(0)
@@ -54,12 +55,13 @@ export function Settings({ ws, view, at }: { ws: string; view: View; at: string 
     if (wrong) return setErr(`"${wrong}" isn't a full email address.`)
     const r = await call({ kind: "invite", emails: list })
     if (!r.ok) return setErr(r.message ?? "Couldn't save that. Try again.")
-    setLinks(r.links ?? []); setInviting(false); setEmails(""); setErr("")
+    setLinks(r.links ?? []); setEmailed(r.emailed ?? []); setInviting(false); setEmails(""); setErr("")
   }
   const resend = async (id: string, email: string) => {
     const r = await call({ kind: "resend", invite: id })
     if (!r.ok || !r.links?.[0]) return fail(r)
-    copy(r.links[0].url); note(`New link for ${email} copied. It works for 7 days.`)
+    copy(r.links[0].url)
+    note(r.emailed?.length ? `New invite emailed to ${email}, and the link is copied. It works for 7 days.` : `New link for ${email} copied. It works for 7 days.`)
   }
   const role = async (id: string, who: string, to: "owner" | "member") => {
     const r = await call({ kind: "role", user: id, role: to })
@@ -67,6 +69,8 @@ export function Settings({ ws, view, at }: { ws: string; view: View; at: string 
   }
   const off = offline
 
+  const lead = emailed.length === links.length ? "Invites emailed. You can also share the links yourself."
+    : emailed.length ? `Emailed ${emailed.length} of ${links.length}. Share the rest by hand.` : links.length === 1 ? "Share this link." : "Share these links."
   const people = view.people.filter(p => !hidden.includes(p.id))
   const invites = view.invites.filter(i => !hidden.includes(i.id))
   return (
@@ -107,17 +111,17 @@ export function Settings({ ws, view, at }: { ws: string; view: View; at: string 
                   <button className={`${s.btn} ${s["btn-ghost"]}`} type="button" onClick={() => { setInviting(false); setErr(""); setEmails("") }}>Cancel</button>
                 </div>
                 <p className={c.err} id="inv-err" role="alert">{err}</p>
-                <p className={c.hint}>Each invite is a link you share. It works for 7 days, and only for that email.</p>
+                <p className={c.hint}>Each person gets an email with their link. It works for 7 days, and only for that email.</p>
               </form>
             )}
             {links.length > 0 && (
               <div className={c.inv} role="status" aria-label="Invite links">
-                <p className={c.lbl0}>{links.length === 1 ? "Share this link" : "Share these links"}. Each works for 7 days and only for its email.</p>
+                <p className={c.lbl0}>{lead} Each works for 7 days and only for its email.</p>
                 <ul className={c.links}>{links.map(l => (
                   <li key={l.email}><b>{l.email}</b><code>{l.url}</code>
                     <button className={`${s.btn} ${s["btn-line"]}`} type="button" aria-label={`Copy link for ${l.email}`} onClick={() => { copy(l.url); note(`Link for ${l.email} copied.`) }}>Copy link</button></li>))}
                 </ul>
-                <button className={`${s.btn} ${s["btn-ghost"]}`} type="button" onClick={() => setLinks([])}>Done</button>
+                <button className={`${s.btn} ${s["btn-ghost"]}`} type="button" onClick={() => { setLinks([]); setEmailed([]) }}>Done</button>
               </div>
             )}
             <ul className={c.rows}>{people.map(p => (
