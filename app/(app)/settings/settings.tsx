@@ -62,7 +62,7 @@ function Delete({ name, onDelete, onClose }: { name: string; onDelete: (typed: s
             <li>You can&apos;t bring it back.</li>
           </ul>
           <label htmlFor="dw-name">Type the workspace name to confirm</label>
-          <input id="dw-name" value={typed} autoComplete="off" autoFocus onChange={e => { setTyped(e.target.value); setErr(null) }} />
+          <input className={s.in} id="dw-name" value={typed} autoComplete="off" autoFocus onChange={e => { setTyped(e.target.value); setErr(null) }} />
           {err && <p className={s.err} role="alert">{err}</p>}
         </div>
         <div className={s["d-ft"]}>

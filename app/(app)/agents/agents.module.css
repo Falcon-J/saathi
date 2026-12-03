@@ -79,3 +79,4 @@
 .swatches button[aria-pressed=true]{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--ink)}
 .icons button:focus-visible,.swatches button:focus-visible,.pick:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
 #l-l{margin:0 0 12px}
+.dbd>label{display:block;margin:16px 0 6px;font-size:13px;color:var(--text-muted)}
