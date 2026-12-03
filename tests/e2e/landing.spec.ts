@@ -57,6 +57,44 @@ for (const scheme of ["light", "dark"] as const) {
   }
 }
 
+test("the dot field shows in the gutters, and nothing overflows sideways", async ({ browser }) => {
+  for (const width of [1440, 820, 360]) {
+    const ctx = await browser.newContext({ viewport: { width, height: 900 }, reducedMotion: "reduce" })
+    const page = await ctx.newPage()
+    await page.goto("/")
+    // A solid background on .landing would hide the fixed canvas behind it.
+    expect(await page.locator(".landing").evaluate(e => getComputedStyle(e).backgroundColor)).toBe("rgba(0, 0, 0, 0)")
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true)
+    await ctx.close()
+  }
+})
+
+test("the How work moves card stays inside its stage on short phones and tablets", async ({ browser }) => {
+  for (const size of [{ width: 375, height: 667 }, { width: 768, height: 600 }, { width: 1280, height: 720 }]) {
+    const ctx = await browser.newContext({ viewport: size, reducedMotion: "reduce" })
+    const page = await ctx.newPage()
+    await page.goto("/")
+    for (let i = 0; i < 5; i++) {
+      await page.evaluate(i => { const how = document.querySelector(".how") as HTMLElement; scrollTo(0, how.offsetTop + (how.offsetHeight - innerHeight) * (i + 0.5) / 5) }, i)
+      await expect(page.locator("#stage")).toHaveAttribute("data-b", String(i))
+      await expect.poll(() => page.evaluate(() => {
+        const s = document.querySelector("#stage")!.getBoundingClientRect(), t = document.querySelector("#stage .task:not(.sm)")!.getBoundingClientRect()
+        return t.top >= s.top - 1 && t.bottom <= s.bottom + 1
+      }), { message: `${size.width}x${size.height} beat ${i}` }).toBe(true)
+    }
+    await ctx.close()
+  }
+})
+
+test("footer link columns sit in one row from tablet up", async ({ browser }) => {
+  const ctx = await browser.newContext({ viewport: { width: 820, height: 900 } })
+  const page = await ctx.newPage()
+  await page.goto("/")
+  const tops = await page.locator(".foot .col h4").evaluateAll(els => els.map(e => Math.round(e.getBoundingClientRect().top + scrollY)))
+  expect(new Set(tops).size).toBe(1)
+  await ctx.close()
+})
+
 // Screenshots for the side-by-side check against plan/landing-v6. They are not assertions.
 test("design shots", async ({ browser }) => {
   for (const scheme of ["light", "dark"] as const) {
