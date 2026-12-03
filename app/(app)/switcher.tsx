@@ -28,9 +28,9 @@ function NewWorkspace({ onClose }: { onClose: () => void }) {
         <div className={s["d-hd"]}><span id="nw-l">New workspace</span></div>
         <div className={s["d-bd"]}>
           <label htmlFor="nw-name">Workspace name</label>
-          <input id="nw-name" value={name} maxLength={40} autoComplete="off" autoFocus aria-invalid={!!err} aria-describedby="nw-err" onChange={e => { setName(e.target.value); setErr("") }} />
+          <input className={s.in} id="nw-name" value={name} maxLength={40} autoComplete="off" autoFocus aria-invalid={!!err} aria-describedby="nw-err" onChange={e => { setName(e.target.value); setErr("") }} />
           <p className={s.err} id="nw-err" role="alert">{err}</p>
-          <p>It starts empty, and you are its owner. Your other workspaces stay as they are.</p>
+          <p className={s.calm}>It starts empty, and you are its owner. Your other workspaces stay as they are.</p>
         </div>
         <div className={s["d-ft"]}>
           <button className={`${s.btn} ${s["btn-line"]}`} type="button" onClick={() => ref.current?.close()}>Cancel</button>
