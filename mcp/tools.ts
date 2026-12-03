@@ -1,5 +1,5 @@
 // The tools. Each one is a single SQL function call; the function checks the key, the fence and the input.
-// Schemas stay lean because tools/list goes into every agent's context (budget: 3 KB). The SQL enforces the limits;
+// Schemas stay lean because tools/list goes into every agent's context (budget: 3.5 KB for worker keys, 4.7 KB for planner keys; tests/unit/mcp-budget.test.ts). The SQL enforces the limits;
 // zod keeps only the ones the SQL doesn't check.
 import { z } from "zod"
 import type { McpServer, CallToolResult } from "@modelcontextprotocol/server"
@@ -10,7 +10,7 @@ type Call = (fn: string, args: Record<string, unknown>) => Promise<Result>
 const task = z.string()
 // next_task returns the fence as a string; a number is accepted too. Anything else can't match, so it comes back fenced.
 const fence = z.coerce.string()
-const lease = z.number().optional().describe("Seconds, 60-3600, default 900")
+const lease = z.number().optional().describe("Seconds, 60-3600")
 const held = { task, fence }
 const asFence = (f: string) => /^\d{1,15}$/.test(f) ? Number(f) : -1
 // Whole numbers in range without zod's .int().min().max(), which add bytes to every schema. The SQL clamps further.
@@ -27,9 +27,9 @@ export function registerTools(server: McpServer, call: Call, client?: string, pl
     description: "Claim the next ready task, or a named one.",
     inputSchema: z.object({
       task: task.optional(),
-      wait: z.number().int().min(0).max(20).optional().describe("Seconds to wait for work"),
+      wait: z.number().int().min(0).max(20).optional().describe("Seconds to wait"),
       lease,
-      request_id: z.string().max(100).optional().describe("Retry with it to get the same claim"),
+      request_id: z.string().max(100).optional().describe("Same id returns the same claim"),
     }),
   }, async ({ task, wait = 0, lease, request_id }, ctx) => {
     const args = { p_task: task, p_lease: int(lease, 3600), p_request_id: request_id, p_client: client }
@@ -45,10 +45,10 @@ export function registerTools(server: McpServer, call: Call, client?: string, pl
   })
 
   server.registerTool("heartbeat", {
-    description: "Keep your lease and report progress. Returns answers to your questions.",
+    description: "Keep your lease and report progress.",
     inputSchema: z.object({
       ...held,
-      steps: z.array(z.string().max(120)).optional().describe("Your plan, up to 20 short lines"),
+      steps: z.array(z.string().max(120)).optional().describe("Plan, up to 20 lines"),
       done: z.number().optional().describe("Steps finished"),
       now: z.string().optional().describe("What you are doing now"),
       lease,
@@ -58,20 +58,20 @@ export function registerTools(server: McpServer, call: Call, client?: string, pl
     p_task: task, p_fence: asFence(fence), p_steps: steps, p_done: int(done, 20), p_now: now, p_lease: int(lease, 3600) })))
 
   server.registerTool("ask", {
-    description: "Ask a person a question about your task. The answer arrives in heartbeat.",
+    description: "Ask a person a question about your task.",
     inputSchema: z.object({ ...held, question: z.string(), options: z.array(z.string().max(80)).optional().describe("Up to 4 choices") }),
   }, async ({ task, fence, question, options }) => toResult(await call("agent_ask", {
     p_task: task, p_fence: asFence(fence), p_question: question, p_options: options ?? [] })))
 
   server.registerTool("submit", {
-    description: "Hand back proof that done_when is met. A person reviews it.",
+    description: "Hand back proof that done_when is met.",
     inputSchema: z.object({
       ...held,
       summary: z.string(),
       checks: z.array(z.object({ name: z.string(), result: z.enum(["pass", "fail", "skip"]), detail: z.string().optional() }))
-        .describe("1-20 checks you really ran, e.g. tests"),
+        .describe("Checks you really ran, 1-20"),
       changes: z.object({ files: z.number(), added: z.number(), removed: z.number(), url: z.string().max(500).optional() }).optional(),
-      scope_ok: z.boolean().optional().describe("You stayed inside the scope"),
+      scope_ok: z.boolean().optional().describe("Stayed in scope"),
     }),
     annotations: { idempotentHint: true },
   }, async ({ task, fence, summary, checks, changes, scope_ok }) => toResult(await call("agent_submit", {
