@@ -1,6 +1,6 @@
 /* Ported from plan/landing-v6. Every rule is scoped under .landing so it cannot reach the app. Colours use app/tokens.css names. */
 @keyframes beat{to{stroke-dashoffset:0}}
-.landing{background:var(--bg);color:var(--text);font:400 16px/1.5 var(--font-sans),system-ui,sans-serif;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;scrollbar-color:var(--border-strong) transparent;overflow-x:clip;scroll-behavior:smooth}
+.landing{color:var(--text);font:400 16px/1.5 var(--font-sans),system-ui,sans-serif;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;scrollbar-color:var(--border-strong) transparent;overflow-x:clip;scroll-behavior:smooth}
 html:has(.landing){scroll-behavior:smooth;overflow-x:clip}
 @media (prefers-reduced-motion:reduce){html:has(.landing){scroll-behavior:auto}}
 .landing ::selection{background:var(--primary-soft);color:var(--text)}
@@ -271,7 +271,7 @@ html:has(.landing){scroll-behavior:smooth;overflow-x:clip}
 .landing nav{padding:0 12px 0 20px;gap:12px}
 .landing .links{display:none}
 .landing .foot{padding:0 20px}
-.landing .foot-top{grid-template-columns:1fr 1fr;gap:28px}
+.landing .foot-top{grid-template-columns:repeat(3,minmax(0,1fr));gap:28px}
 .landing .foot-brand{grid-column:1/-1}
 .landing .col a{padding:11px 0}}
 @media (prefers-reduced-motion:reduce){.landing *,.landing *::before,.landing *::after{transition-duration:0s!important;animation:none!important}}
@@ -279,3 +279,8 @@ html:has(.landing){scroll-behavior:smooth;overflow-x:clip}
 .landing .cmd{min-width:0}
 .landing .cmd>span:first-child{flex:1;min-width:0;margin-right:8px;overflow-x:auto;white-space:nowrap;scrollbar-width:none}
 .landing .cmd>span:first-child::-webkit-scrollbar{display:none}
+.landing .cmd>span:first-child{-webkit-mask:linear-gradient(90deg,#000 calc(100% - 24px),transparent);mask:linear-gradient(90deg,#000 calc(100% - 24px),transparent)}
+@media (max-width:480px){.landing .foot-top{grid-template-columns:1fr 1fr}}
+@media (max-width:640px){.landing .hx .cta .btn-ghost{margin-left:-14px}}
+@media (max-width:900px){.landing .log{display:none}
+.landing .stage[data-b="3"] .p-proof .pr-row:nth-child(n+2){display:none}}
