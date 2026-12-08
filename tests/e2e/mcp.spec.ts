@@ -69,7 +69,7 @@ test("a request from a foreign Origin gets 403, and a same-origin or no-Origin o
 test("a chunked body over 1 MB gets 413", async () => {
   const big = new ReadableStream<Uint8Array>({ start(c) { for (let i = 0; i < 3; i++) c.enqueue(new Uint8Array(500_000).fill(32)); c.close() } })
   const r = await fetch(url, { method: "POST", body: big, duplex: "half",
-    headers: { "content-type": "application/json", authorization: `Bearer ${keyA}` } } as RequestInit)
+    headers: { "content-type": "application/json", connection: "close", authorization: `Bearer ${keyA}` } } as RequestInit)
   expect(r.status).toBe(413)
 })
 
