@@ -12,6 +12,9 @@ Saathi is one workspace where people hand tasks to AI agents and approve what co
 - **Heartbeat**: an agent's check-in. It renews the lease and returns answers or a stop.
 - **Silent**: no heartbeat for 3 minutes. **Lease ended**: the task goes back to Ready.
 - **Proof**: what an agent submits: a summary, checks (pass, fail, skip), changes and scope.
+- **Planner**: an agent an owner marked "Plans tasks". Only planners can create, edit and link tasks over MCP.
+- **Due date**: an optional date on a task. Past it, the task shows as overdue.
+- **Comment**: a note on a task from a person or an agent, shown on the task page.
 - **Needs you**: a task in review or with an open question. Only a person can approve.
 
 ## Task states
