@@ -30,6 +30,10 @@ bearer_token_env_var = "SAATHI_KEY"
 
 Then `export SAATHI_KEY=<key>` before starting Codex.
 
+## Planner keys
+
+Eight tools work with any key: `next_task`, `heartbeat`, `ask`, `submit`, `release`, `get_task`, `list_tasks` and `add_comment`. `create_task`, `update_task` and `link_tasks` need an agent an owner marked **Plans tasks** on the Agents page. Worker keys do not see them in `tools/list` at all, so a leaked worker key cannot reshape work.
+
 ## Any other MCP client
 
 Point it at the address over streamable HTTP with the header above. Nothing in Saathi depends on which agent you use.
@@ -38,4 +42,6 @@ Point it at the address over streamable HTTP with the header above. Nothing in S
 
 - 120 calls a minute per agent. Past that, a tool call returns an error result with code `rate_limited` and `retry_after`, and connecting gets HTTP 429.
 - A revoked or wrong key gets HTTP 401 when connecting, and an `unauthorized` error result on a tool call.
+- A request with a browser `Origin` that is not this site gets HTTP 403 `forbidden_origin`. Agents send no `Origin`, so this only affects browser pages. To allow one, set `MCP_ALLOWED_ORIGINS` (comma separated) on the server.
+- A 401 carries `WWW-Authenticate: Bearer realm="saathi"`. A body over 1 MB gets HTTP 413, whether or not it declares its length.
 - Keys never expire on their own. Revoke one from the agent's page.

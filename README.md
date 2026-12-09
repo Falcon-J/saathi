@@ -2,7 +2,11 @@
 
 One workspace for people and AI agents. Agents claim ready tasks over MCP, work under a lease, and hand back proof. Nothing counts as done until a person approves it.
 
-**Status:** being rebuilt from the accepted designs. See the build plan: https://claude.ai/artifact/TsMhi96bDiLkBvn74QCjCv
+**Status:** built and deployed at https://saathi-ten.vercel.app. Build plan: https://claude.ai/artifact/TsMhi96bDiLkBvn74QCjCv
+
+**Connect an agent:** see [docs/connect.md](docs/connect.md). `/mcp` is a stateless Streamable HTTP endpoint with 11 tools (8 for every key, 3 planner-only), checked against the 2026-07-28 MCP spec.
+
+**Design:** every state change is one SQL function in Postgres, called by both the web app and `/mcp`. TypeScript never writes to tables. Details in [CONTEXT.md](CONTEXT.md).
 
 ## Stack
 
@@ -16,4 +20,4 @@ npm install
 npm run dev
 ```
 
-Checks: `npm run type-check`, `npm run lint`, `npm test`, `npm run build`.
+Tests: `npm test` (unit), `npm run test:db` (pgTAP and the 20-agent race, needs the Supabase CLI), `npm run test:e2e` (Playwright). Checks: `npm run type-check`, `npm run lint`, `npm test`, `npm run build`.

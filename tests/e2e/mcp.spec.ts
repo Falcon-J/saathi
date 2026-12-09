@@ -44,15 +44,33 @@ test.beforeAll(() => {
           select public.create_task('${ws}', 'Ship to customers', p_waits_on => array['SAA-1']);`)
 })
 
-test("a missing, malformed or unknown key gets a 401 with a hint, and no OAuth discovery", async () => {
+test("a missing, malformed or unknown key gets a 401 with a hint and a Bearer challenge, and no OAuth discovery", async () => {
   for (const auth of [undefined, "Bearer nope", `Bearer sk_live_${"x".repeat(32)}`]) {
     const r = await fetch(url, { method: "POST", headers: { "content-type": "application/json", ...(auth && { authorization: auth }) },
                                  body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" }) })
     expect(r.status).toBe(401)
-    expect(r.headers.get("www-authenticate")).toBeNull()
+    expect(r.headers.get("www-authenticate")).toBe('Bearer realm="saathi"')
     expect(await r.json()).toMatchObject({ code: "unauthorized", hint: expect.any(String) })
   }
   expect((await fetch(url)).status).toBe(405)
+})
+
+test("a request from a foreign Origin gets 403, and a same-origin or no-Origin one passes", async () => {
+  const post = (origin?: string) => fetch(url, { method: "POST",
+    headers: { "content-type": "application/json", accept: "application/json, text/event-stream", authorization: `Bearer ${keyA}`, ...(origin && { origin }) },
+    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" }) })
+  const bad = await post("https://evil.example")
+  expect(bad.status).toBe(403)
+  expect(await bad.json()).toMatchObject({ code: "forbidden_origin" })
+  expect((await post()).status).toBe(200)
+  expect((await post("http://localhost:3000")).status).toBe(200)
+})
+
+test("a chunked body over 1 MB gets 413", async () => {
+  const big = new ReadableStream<Uint8Array>({ start(c) { for (let i = 0; i < 3; i++) c.enqueue(new Uint8Array(500_000).fill(32)); c.close() } })
+  const r = await fetch(url, { method: "POST", body: big, duplex: "half",
+    headers: { "content-type": "application/json", connection: "close", authorization: `Bearer ${keyA}` } } as RequestInit)
+  expect(r.status).toBe(413)
 })
 
 test("a current client sees eight short worker tools and the instructions", async () => {
