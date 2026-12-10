@@ -58,6 +58,18 @@ jobs:
       - run: npm run test:e2e
         env:
           NEXT_PUBLIC_SUPABASE_URL: ${{ env.SUPABASE_URL }}
+      - name: Battle test, 100 agents through the real HTTP path
+        run: node tests/load/battle.ts | tee battle-db.json
+        env:
+          BT_JWT_SECRET: super-secret-jwt-token-with-at-least-32-characters-long
+      - name: Battle test, 100 agents through /mcp
+        run: |
+          NEXT_PUBLIC_SUPABASE_URL="$SUPABASE_URL" npx next start -p 3000 &
+          for i in $(seq 30); do curl -sf -o /dev/null http://localhost:3000/signup && break; sleep 2; done
+          node tests/load/mcp-battle.ts | tee battle-mcp.json
+        env:
+          BT_AGENTS: "100"
+          BT_TASKS: "600"
       - name: Keep the design screenshots and the report
         if: always()
         uses: actions/upload-artifact@v4
@@ -66,4 +78,6 @@ jobs:
           path: |
             test-results/
             playwright-report/
+            battle-db.json
+            battle-mcp.json
           retention-days: 14
