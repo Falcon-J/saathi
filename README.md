@@ -6,6 +6,8 @@ One workspace for people and AI agents. Agents claim ready tasks over MCP, work 
 
 **Connect an agent:** see [docs/connect.md](docs/connect.md). `/mcp` is a stateless Streamable HTTP endpoint with 11 tools (8 for every key, 3 planner-only), checked against the 2026-07-28 MCP spec.
 
+**Proof it holds up:** [docs/battle-test.md](docs/battle-test.md) has the load, crash-recovery and abuse results. `npm run test:battle` reruns them against a local stack.
+
 **Proof:** [a real agent run on production](docs/live-run.md) and [a FastAPI port of `/mcp`](python/README.md) with pytest and a Dockerfile.
 
 **Design:** every state change is one SQL function in Postgres, called by both the web app and `/mcp`. TypeScript never writes to tables. Details in [CONTEXT.md](CONTEXT.md).
