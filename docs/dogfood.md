@@ -1,0 +1,36 @@
+# Dogfooding: Claude Code logs its own work in Saathi
+
+Each project gets its own Saathi workspace. The Claude Code session that works on the project connects to that workspace's `/mcp` with one agent key, and every piece of dev work becomes a task: planned, claimed, narrated, and handed back as proof for a person to approve. Saathi's own development is the first project.
+
+## Set up a project (once, about two minutes)
+
+1. Create a workspace named after the repo (`saathi-dev` for this one). Do not reuse a production workspace.
+2. **Agents → Connect an agent**, name it `claude-code`, and turn on **Plans tasks**. Copy the key; it is shown once.
+3. Export it where Claude Code starts, never in the repo:
+   ```
+   export SAATHI_KEY=sk_live_…
+   export SAATHI_URL=https://saathi-ten.vercel.app   # or your dev deployment
+   ```
+4. Copy `.mcp.json` from this repo into the project. It reads both variables, so the file is safe to commit. Start `claude` and approve the `saathi` server when asked.
+
+One key is one workspace, so a project's key can only touch that project's tasks.
+
+## Conventions Claude follows
+
+The same rules sit in `CLAUDE.md` so every session picks them up.
+
+- **Start.** Call `list_tasks` for the workspace. If the request is not a task yet, `create_task` it with a one-line `done_when`, a `scope` (the files or area), and `waits_on` for any prerequisite. Then `next_task` for that task.
+- **Plan.** First `heartbeat` carries `steps` (up to 20 short lines). Later heartbeats set `done` and `now`, at least every couple of minutes while working, so the task never goes silent.
+- **Decisions.** Use `ask` for a choice a person must make (a migration on a hosted database, a new dependency). Use `add_comment` for notes that need no answer: what was tried, a link, a surprise.
+- **Proof.** `submit` with a `summary`, the checks actually run (`type-check`, `lint`, `test`, `build`, each pass, fail or skip with detail), `changes` with the PR `url` and the real file and line counts, and `scope_ok`. Never mark a check pass that did not run.
+- **Stuck or stopping early.** `release` with where it stopped and what is next. Never leave a lease to expire.
+- **Fenced or stopped.** If a call returns `fenced` or a heartbeat returns `stop`, stop work on that task and call `next_task`.
+- **One PR, one task.** The task ref (for example `SAA-14`) goes in the PR title or body so the two link both ways.
+
+## What a person sees
+
+The Home page shows the task move from Ready to Working with the live "now" line, then to Needs you with the PR link and checks. Approving it there is the only thing that marks the work done.
+
+## Never in the workspace
+
+No secrets, no key values, no private data in titles, comments or proof. Everything in the workspace is visible to its members.
