@@ -18,3 +18,16 @@ Read `AGENTS.md` and `CONTEXT.md` first. The build plan is the spec: https://cla
 - Read the bundled Next.js docs in `node_modules/next/dist/docs/` before using a Next API.
 - One PR is at most about 600 changed lines, excluding generated files and seed data.
 - Before opening a PR: `npm run type-check && npm run lint && npm test && npm run build`, then a code review.
+
+## Log your work in Saathi
+
+When the `saathi` MCP server is connected, every task you do is a Saathi task. Full guide: `docs/dogfood.md`.
+
+1. `create_task` (title, `done_when`, `scope`) unless it exists, then `next_task`.
+2. First `heartbeat` sends `steps`; keep calling it with `done` and `now` while you work.
+3. `ask` for decisions a person must make, `add_comment` for notes.
+4. `submit` with the real checks you ran, the PR `url` and file/line counts. Never claim a check you did not run.
+5. `release` if you stop early. On `fenced` or `stop`, stop and call `next_task`.
+6. Put the task ref in the PR title. No secrets in anything you send.
+
+If `saathi` is not connected, say so and carry on; do not block the work.
