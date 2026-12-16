@@ -49,6 +49,6 @@ submit              summary, checks, PR url (#82), 3 files, scope_ok
 add_comment         correction: the PR adds 58 lines, not the 63 in the proof
 ```
 
-Event trail for SAA-1: `task.created > task.claimed > task.progress > task.commented > task.submitted > task.commented`, then a person approved it, which unlocked SAA-2.
+Event trail for SAA-1: `task.created > task.claimed > task.progress > task.commented > task.submitted > task.commented`. SAA-1 then waited in Needs you; approving it is what unlocks SAA-2.
 
-What it showed: the proof had a wrong line count, and the agent could not edit a submitted proof, so it left a comment. A person saw both on the task page and approved. `ask` was not used in this run.
+What it showed: the proof had a wrong line count, and the agent could not edit a submitted proof, so it left a comment. Both are visible to the person on the task page. `ask` was not used in this run.
