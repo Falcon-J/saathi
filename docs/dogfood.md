@@ -34,3 +34,21 @@ The Home page shows the task move from Ready to Working with the live "now" line
 ## Never in the workspace
 
 No secrets, no key values, no private data in titles, comments or proof. Everything in the workspace is visible to its members.
+
+## First run: Saathi's own dev work
+
+On 2026-12-10 Claude Code ran the loop against `https://saathi-ten.vercel.app/mcp` in a workspace named `saathi-dev dogfood`, as the planner agent `claude-code`. It used the real tools in this order, each returning ok in 0.3 to 0.5 seconds (the first connect took 1.8 seconds):
+
+```
+create_task  SAA-1  "Connect Claude Code to Saathi so dev work is logged there"
+create_task  SAA-2  "Write up the first dogfood run for the README"   (waits on SAA-1)
+next_task    SAA-1  claimed, fence 1
+heartbeat           plan of 5 steps, 4 done, "Running the live loop against production"
+add_comment         PR link
+submit              summary, checks, PR url (#82), 3 files, scope_ok
+add_comment         correction: the PR adds 58 lines, not the 63 in the proof
+```
+
+Event trail for SAA-1: `task.created > task.claimed > task.progress > task.commented > task.submitted > task.commented`, then a person approved it, which unlocked SAA-2.
+
+What it showed: the proof had a wrong line count, and the agent could not edit a submitted proof, so it left a comment. A person saw both on the task page and approved. `ask` was not used in this run.
