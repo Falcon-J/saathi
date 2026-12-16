@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "saathi": {
+      "type": "http",
+      "url": "${SAATHI_URL:-https://saathi-ten.vercel.app}/mcp",
+      "headers": { "Authorization": "Bearer ${SAATHI_KEY}" }
+    }
+  }
+}
