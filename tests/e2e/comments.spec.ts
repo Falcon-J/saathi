@@ -1,4 +1,4 @@
-// A comment on a task joins its history and shows on Activity; an empty one is refused.
+// A comment on a task joins its history; an empty one is refused.
 import { expect, test, type Page } from "@playwright/test"
 import { signInLink } from "./helpers"
 
@@ -16,7 +16,7 @@ test.beforeAll(async ({ browser }) => {
 })
 test.afterAll(() => page.close())
 
-test("a comment lands in the task's history and on Activity", async () => {
+test("a comment lands in the task's history", async () => {
   await page.goto("/home?task=SAA-2")
   await page.getByRole("button", { name: "Comment", exact: true }).click()
   await expect(page.getByRole("alert").filter({ hasText: "Write something first." })).toBeVisible()
@@ -24,6 +24,4 @@ test("a comment lands in the task's history and on Activity", async () => {
   await page.getByRole("button", { name: "Comment", exact: true }).click()
   await expect(page.getByText("Commented on SAA-2.")).toBeVisible()
   await expect(page.getByText("You: Check the date format too")).toBeVisible()
-  await page.goto("/activity")
-  await expect(page.getByText("commented: Check the date format too")).toBeVisible()
 })

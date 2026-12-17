@@ -30,7 +30,7 @@ function Leave({ name, onLeave, onClose }: { name: string; onLeave: () => Promis
       <div className={s["d-hd"]}><span id="lv-l">Leave {name}?</span></div>
       <div className={s["d-bd"]}>
         <ul className={s.cancel}>
-          <li>You lose access to its tasks, agents and Activity.</li>
+          <li>You lose access to its tasks and agents.</li>
           <li>Tasks assigned to you become unassigned.</li>
           <li>An owner has to invite you again to come back.</li>
         </ul>
@@ -177,7 +177,7 @@ export function Settings({ ws, view, at }: { ws: string; view: View; at: string 
           </section>
 
           <section className={c.blk} aria-labelledby="h-me">
-            <div className={c.bh}><div><h2 id="h-me">You</h2><p>Your name shows on tasks you approve and in Activity.</p></div></div>
+            <div className={c.bh}><div><h2 id="h-me">You</h2><p>Your name shows on tasks you approve.</p></div></div>
             <label className={c.lbl} htmlFor="my-name">Your name</label>
             <form className={c.fld} onSubmit={e => { e.preventDefault(); void saveMine() }}>
               <input className={c.in} id="my-name" value={mine} maxLength={80} autoComplete="off" onChange={e => { setMine(e.target.value); setMineSaved(false) }} />

@@ -2,6 +2,9 @@ import type { NextConfig } from "next"
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  async redirects() {
+    return ["/plan", "/activity"].map(source => ({ source, destination: "/home", permanent: false }))
+  },
   async headers() {
     return [{
       source: "/:path*",
