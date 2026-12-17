@@ -43,7 +43,7 @@ test("picking an icon and a color shows on the agent everywhere, and Reset undoe
   await expect(page.getByRole("button", { name: /demo-agent/ }).locator("[data-color=amber] svg")).toBeVisible()
 
   // Another page that only knows the agent by name draws the same tile.
-  await page.getByRole("link", { name: "Home" }).click()
+  await page.getByRole("link", { name: "Home", exact: true }).click()
   await expect(page.locator("[data-color=amber] svg").first()).toBeVisible()
 
   await page.getByRole("link", { name: "Agents" }).click()
