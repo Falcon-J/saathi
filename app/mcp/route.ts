@@ -36,12 +36,16 @@ export async function POST(req: Request) {
   const messages = (Array.isArray(body) ? body : [body]) as Message[]
   const client = clientName(messages, req)
 
-  // A tool call checks the key inside its own SQL function. Anything else checks it here, in one call.
+  // A tool call checks the key inside its own SQL function, and a planner tool checks can_plan there too, so tool calls
+  // get every tool. Anything else (initialize, tools/list) checks the key here, in one call that also says whether to list
+  // the planner tools.
+  let plan = true
   if (!messages.every(m => m?.method === "tools/call")) {
     const r = await rpc("agent_hello", { p_key: key, p_client: client })
     if (!r.ok) return deny(r.code === "rate_limited" ? 429 : r.code === "unavailable" ? 503 : 401, { ...r, ok: undefined })
+    plan = r.can_plan === true
   }
-  return handler.fetch(req, { authInfo: { token: key, clientId: client ?? "", scopes: [] }, parsedBody: body })
+  return handler.fetch(req, { authInfo: { token: key, clientId: client ?? "", scopes: plan ? ["plan"] : [] }, parsedBody: body })
 }
 
 const notAllowed = () => new Response(null, { status: 405, headers: { allow: "POST" } })

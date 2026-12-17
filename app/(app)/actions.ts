@@ -5,97 +5,73 @@ import { serverClient } from "@/lib/supabase"
 import { runDemo } from "./home/demo"
 
 export type Decision = { kind: "approve" } | { kind: "stop" } | { kind: "send_back"; note: string } | { kind: "answer"; answer: string }
+type Saved = { ok: boolean; message?: string }
 
-// Approve, Stop agent, Send back and Answer. Each is one SQL function, which checks membership and the task's state.
-export async function decide(ws: string, task: string, d: Decision): Promise<{ ok: boolean; message?: string }> {
-  const supabase = await serverClient()
-  const { data, error } =
-    d.kind === "approve" ? await supabase.rpc("approve_task", { p_ws: ws, p_task: task })
-    : d.kind === "stop" ? await supabase.rpc("release_task", { p_ws: ws, p_task: task })
-    : d.kind === "send_back" ? await supabase.rpc("send_back_task", { p_ws: ws, p_task: task, p_note: d.note })
-    : await supabase.rpc("answer_question", { p_ws: ws, p_task: task, p_answer: d.answer })
+// Every write here is one SQL function, which checks membership and the task's state. This runs it, refreshes Home and
+// the task pages it touched, and turns a transport failure into a message the person can act on.
+async function save<T extends Saved>(fn: string, args: Record<string, unknown>,
+                                     { tasks = [], failure = "Couldn't save that. Try again." }: { tasks?: string[]; failure?: string } = {}): Promise<T> {
+  const { data, error } = await (await serverClient()).rpc(fn, args)
   revalidatePath("/home")
-  if (error || !data) return { ok: false, message: "Couldn't save that. Try again." }
-  return data as { ok: boolean; message?: string }
+  for (const t of tasks) revalidatePath(`/tasks/${encodeURIComponent(t)}`)
+  if (error || !data) {
+    console.error(`action: ${fn} failed`, error?.code, error?.message)
+    return { ok: false, message: failure } as T
+  }
+  return data as T
+}
+
+// Approve, Stop agent, Send back and Answer.
+export async function decide(ws: string, task: string, d: Decision): Promise<Saved> {
+  const at = { p_ws: ws, p_task: task }
+  return d.kind === "approve" ? save("approve_task", at)
+    : d.kind === "stop" ? save("release_task", at)
+    : d.kind === "send_back" ? save("send_back_task", { ...at, p_note: d.note })
+    : save("answer_question", { ...at, p_answer: d.answer })
 }
 
 export type NewTask = { title: string; doneWhen: string; details: string; waitsOn: string; agent: string; priority: number }
 
 // The new-task dialog. agent is an agent id, "me", or "" for any agent.
-export async function createTask(ws: string, t: NewTask): Promise<{ ok: boolean; ref?: string; message?: string }> {
-  const supabase = await serverClient()
-  const { data, error } = await supabase.rpc("create_task", {
+export async function createTask(ws: string, t: NewTask): Promise<Saved & { ref?: string }> {
+  return save("create_task", {
     p_ws: ws, p_title: t.title, p_done_when: t.doneWhen, p_details: t.details, p_priority: t.priority,
     p_assignee_agent: t.agent && t.agent !== "me" ? t.agent : null, p_assign_me: t.agent === "me",
     p_waits_on: t.waitsOn ? [t.waitsOn] : [],
-  })
-  revalidatePath("/home")
-  if (error || !data) return { ok: false, message: "Couldn't create it. Try again." }
-  return data as { ok: boolean; ref?: string; message?: string }
+  }, { failure: "Couldn't create it. Try again." })
 }
 
 // Edit a task in place. The patch holds only the fields that change; the SQL function decides what a task's state allows.
-export async function updateTask(ws: string, task: string, patch: Record<string, string | number>): Promise<{ ok: boolean; message?: string }> {
-  const { data, error } = await (await serverClient()).rpc("update_task", { p_ws: ws, p_task: task, p_patch: patch })
-  revalidatePath("/home")
-  revalidatePath(`/tasks/${encodeURIComponent(task)}`)
-  if (error || !data) return { ok: false, message: "Couldn't save that. Try again." }
-  return data as { ok: boolean; message?: string }
+export async function updateTask(ws: string, task: string, patch: Record<string, string | number>): Promise<Saved> {
+  return save("update_task", { p_ws: ws, p_task: task, p_patch: patch }, { tasks: [task] })
 }
 
-// Add a comment to a task's history.
-export async function addComment(ws: string, task: string, text: string): Promise<{ ok: boolean; message?: string }> {
-  const { data, error } = await (await serverClient()).rpc("add_comment", { p_ws: ws, p_task: task, p_text: text })
-  revalidatePath("/home")
-  revalidatePath(`/tasks/${encodeURIComponent(task)}`)
-  if (error || !data) return { ok: false, message: "Couldn't post that. Try again." }
-  return data as { ok: boolean; message?: string }
+export async function addComment(ws: string, task: string, text: string): Promise<Saved> {
+  return save("add_comment", { p_ws: ws, p_task: task, p_text: text }, { failure: "Couldn't post that. Try again.", tasks: [task] })
 }
 
 // Change or cancel several tasks at once. All or nothing, decided in SQL.
-export async function bulkUpdate(ws: string, tasks: string[], patch: Record<string, string | number>): Promise<{ ok: boolean; message?: string; count?: number }> {
-  const { data, error } = await (await serverClient()).rpc("bulk_update_tasks", { p_ws: ws, p_tasks: tasks, p_patch: patch })
-  revalidatePath("/home")
-  if (error || !data) return { ok: false, message: "Couldn't save that. Try again." }
-  return data as { ok: boolean; message?: string; count?: number }
+export async function bulkUpdate(ws: string, tasks: string[], patch: Record<string, string | number>): Promise<Saved & { count?: number }> {
+  return save("bulk_update_tasks", { p_ws: ws, p_tasks: tasks, p_patch: patch })
 }
-export async function bulkCancel(ws: string, tasks: string[]): Promise<{ ok: boolean; message?: string; count?: number }> {
-  const { data, error } = await (await serverClient()).rpc("bulk_cancel_tasks", { p_ws: ws, p_tasks: tasks })
-  revalidatePath("/home")
-  if (error || !data) return { ok: false, message: "Couldn't cancel them. Try again." }
-  return data as { ok: boolean; message?: string; count?: number }
+export async function bulkCancel(ws: string, tasks: string[]): Promise<Saved & { count?: number }> {
+  return save("bulk_cancel_tasks", { p_ws: ws, p_tasks: tasks }, { failure: "Couldn't cancel them. Try again." })
 }
 
 // Cancel a task, or mark done one that is yours. The SQL function frees any agent and moves what waited on it.
-export async function cancelTask(ws: string, task: string): Promise<{ ok: boolean; message?: string }> {
-  const { data, error } = await (await serverClient()).rpc("cancel_task", { p_ws: ws, p_task: task })
-  revalidatePath("/home")
-  revalidatePath(`/tasks/${encodeURIComponent(task)}`)
-  if (error || !data) return { ok: false, message: "Couldn't cancel it. Try again." }
-  return data as { ok: boolean; message?: string }
+export async function cancelTask(ws: string, task: string): Promise<Saved> {
+  return save("cancel_task", { p_ws: ws, p_task: task }, { failure: "Couldn't cancel it. Try again.", tasks: [task] })
 }
-export async function completeTask(ws: string, task: string): Promise<{ ok: boolean; message?: string }> {
-  const { data, error } = await (await serverClient()).rpc("complete_task", { p_ws: ws, p_task: task })
-  revalidatePath("/home")
-  revalidatePath(`/tasks/${encodeURIComponent(task)}`)
-  if (error || !data) return { ok: false, message: "Couldn't save that. Try again." }
-  return data as { ok: boolean; message?: string }
+export async function completeTask(ws: string, task: string): Promise<Saved> {
+  return save("complete_task", { p_ws: ws, p_task: task }, { tasks: [task] })
 }
 
-// "A waits on B" is link(before = B, after = A). Both are one SQL call, and the SQL refuses a loop or a task that has started.
-export async function linkTasks(ws: string, before: string, after: string): Promise<{ ok: boolean; message?: string }> {
-  const { data, error } = await (await serverClient()).rpc("link_tasks", { p_ws: ws, p_before: before, p_after: after })
-  revalidatePath("/home")
-  revalidatePath(`/tasks/${encodeURIComponent(after)}`)
-  if (error || !data) return { ok: false, message: "Couldn't change that link. Try again." }
-  return data as { ok: boolean; message?: string }
+// "A waits on B" is link(before = B, after = A). The SQL refuses a loop or a task that has started.
+export async function linkTasks(ws: string, before: string, after: string): Promise<Saved> {
+  return save("link_tasks", { p_ws: ws, p_before: before, p_after: after }, { failure: "Couldn't change that link. Try again.", tasks: [after] })
 }
-export async function unlinkTasks(ws: string, before: string, after: string): Promise<{ ok: boolean; message?: string }> {
-  const { data, error } = await (await serverClient()).rpc("unlink_tasks", { p_ws: ws, p_before: before, p_after: after })
-  revalidatePath("/home")
-  revalidatePath(`/tasks/${encodeURIComponent(after)}`)
-  if (error || !data) return { ok: false, message: "Couldn't change that link. Try again." }
-  return data as { ok: boolean; message?: string }
+export async function unlinkTasks(ws: string, before: string, after: string): Promise<Saved> {
+  return save("unlink_tasks", { p_ws: ws, p_before: before, p_after: after }, { failure: "Couldn't change that link. Try again.", tasks: [after] })
 }
 
 // Catch up or dismiss the "Since" line.

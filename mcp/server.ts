@@ -1,6 +1,6 @@
 // The MCP server behind POST /mcp: stateless, so any serverless instance can answer any request.
 import { createMcpHandler, McpServer } from "@modelcontextprotocol/server"
-import { createClient, type SupabaseClient } from "@supabase/supabase-js"
+import { service } from "@/lib/service"
 import { registerTools, type Result } from "./tools"
 
 const instructions = "You work on tasks in a Saathi workspace. Tasks are named like SAA-14. Call next_task to claim ready work. Read done_when and scope, " +
@@ -11,11 +11,8 @@ const instructions = "You work on tasks in a Saathi workspace. Tasks are named l
   "list_tasks and add_comment work for every key; create_task, update_task and link_tasks appear only if an owner let this agent plan."
 
 // The agent functions are granted to service_role only, and each one checks the agent's key itself.
-let db: SupabaseClient | undefined
 export async function rpc(fn: string, args: Record<string, unknown>): Promise<Result> {
-  db ??= createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SECRET_KEY!,
-                      { auth: { persistSession: false, autoRefreshToken: false } })
-  const { data, error } = await db.rpc(fn, args)
+  const { data, error } = await service().rpc(fn, args)
   // Postgres data and constraint errors (22xxx, 23xxx) mean the input was wrong: retrying won't help.
   if (error && /^2[23]/.test(error.code)) {
     return { ok: false, code: "invalid", message: "Saathi refused one of the values you sent.", hint: "Check the input against the tool's schema." }
@@ -27,10 +24,10 @@ export async function rpc(fn: string, args: Record<string, unknown>): Promise<Re
   return data as Result
 }
 
-export const handler = createMcpHandler(async ({ authInfo }) => {
+// route.ts puts "plan" in the scopes when the planner tools should be listed, so building the server needs no database call.
+export const handler = createMcpHandler(({ authInfo }) => {
   const server = new McpServer({ name: "saathi", version: "0.1.0" }, { instructions })
   const call = (fn: string, args: Record<string, unknown>) => rpc(fn, { p_key: authInfo!.token, ...args })
-  const planner = (await call("agent_caps", {})).can_plan === true
-  registerTools(server, call, authInfo!.clientId || undefined, planner)
+  registerTools(server, call, authInfo!.clientId || undefined, authInfo!.scopes.includes("plan"))
   return server
 }, { legacy: "stateless" })
