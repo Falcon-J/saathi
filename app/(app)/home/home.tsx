@@ -13,9 +13,7 @@ import { Links } from "./links"
 import { FilterBar } from "./filter-bar"
 import { NO_FILTERS, filterRows, filtering, type Filters } from "./filter"
 import { Local } from "../local"
-import { BulkBar } from "./bulk-bar"
 import { CommentBox } from "./comment-box"
-import { dueLabel, dueState, todayLocal } from "./due"
 import { GettingStarted, type Steps } from "./getting-started"
 import { useLive } from "../live"
 import { NamedTile } from "../agent-look"
@@ -26,7 +24,7 @@ type Near = { ref: string; title: string; group: Group; last?: boolean }
 export type Row = {
   ref: string; title: string; group: Group; status: string; agent: string | null
   steps_done: number; steps_total: number; waits_on: string | null; done_at: string | null; updated_at: string
-  priority: number; mine: boolean; person: string | null; created_at: string; due: string | null
+  priority: number; mine: boolean; person: string | null; created_at: string
 }
 export type HomeData = {
   tasks: Row[]; agents: { id: string; name: string }[]; people: { id: string; name: string; me: boolean }[]
@@ -34,7 +32,7 @@ export type HomeData = {
 }
 type Event = { at: string; kind: string; data: Record<string, string | number>; agent: string | null; by: string | null; me: boolean }
 export type TaskView = Row & {
-  done_when: string | null; details: string | null; scope: string | null; priority: string; assignee: string | null; person: string | null; cancelled_at: string | null; waits_on: string[]; unlocks: string[]; created_at: string; due: string | null
+  done_when: string | null; details: string | null; scope: string | null; priority: string; assignee: string | null; person: string | null; cancelled_at: string | null; waits_on: string[]; unlocks: string[]; created_at: string
   steps: string[]; approved_by: string | null
   review: { summary: string; at: string; scope_ok: boolean | null; passed: number; total: number
             changes: { files?: number; added?: number; removed?: number } | null } | null
@@ -134,7 +132,6 @@ export function Home({ ws, data, task, gs = null, mcp = "", at, full = false }: 
   const pending = useRef<{ ref: string; d: Decision; timer: number; text: string } | null>(null)
   const noteRef = useRef<HTMLTextAreaElement>(null)
   const dialog = useRef<HTMLDialogElement>(null)
-  const [picked, setPicked] = useState<string[]>([])
   const [editing, setEditing] = useState(false)
   const [cancelling, setCancelling] = useState(false)
   const { offline, retryIn, retry } = useLive(ws)
@@ -268,9 +265,6 @@ export function Home({ ws, data, task, gs = null, mcp = "", at, full = false }: 
       <dt>Status</dt><dd className={s[CLS[task.group]]}><Glyph g={task.group} />{cap(LABEL[task.group])}</dd>
       <dt>Assigned to</dt><dd><Avatar name={task.agent ?? task.person} human={!task.agent && !!task.person} />{task.agent ?? (task.person ? (task.assignee === "me" ? `${task.person} (you)` : task.person) : "Unassigned")}</dd>
       <dt>Priority</dt><dd>{task.priority === "none" ? <span className={s["c-fa"]}>No priority</span> : cap(task.priority)}</dd>
-      {task.group !== "done" && <><dt>Due</dt><dd>{task.due
-        ? <Local>{() => <span className={dueState(task.due!, todayLocal()) === "overdue" ? s.late : undefined}>{dueLabel(task.due!, todayLocal())}</span>}</Local>
-        : <span className={s["c-fa"]}>No due date</span>}</dd></>}
       <Links ws={ws} task={task} offline={offline} open={data.tasks.filter(x => x.group !== "done")} onMessage={text => setToast({ text, undo: false })} />
       {task.scope && <><dt>Scope</dt><dd className={s.mono}>{task.scope}</dd></>}
       <dt>Created</dt><dd className={`${s.mono} ${s["c-fa"]}`} suppressHydrationWarning><Local>{() => since(task.created_at)}</Local></dd>
@@ -328,13 +322,10 @@ export function Home({ ws, data, task, gs = null, mcp = "", at, full = false }: 
                   <ul className={s.rows}>
                     {shown.map(t => (
                       <li key={t.ref} className={s.pk}>
-                        {t.group !== "done" && <input type="checkbox" aria-label={`Select ${t.ref}`} checked={picked.includes(t.ref)}
-                               onChange={e => setPicked(p => e.target.checked ? [...p, t.ref] : p.filter(x => x !== t.ref))} />}
                         <button className={s.row} type="button" aria-current={t.ref === task?.ref || undefined}
                                 aria-label={`${t.ref}, ${t.title}, ${LABEL[t.group]}${t.priority >= 3 ? `, ${t.priority === 4 ? "urgent" : "high"} priority` : ""}`} onClick={() => select(t.ref)}>
                           <Glyph g={t.group} /><span className={s.id}>{t.ref}</span><span className={s.t}>{t.title}</span>
                           {t.priority >= 3 && <span className={`${s.pri} ${t.priority === 4 ? s.urg : ""}`} title={t.priority === 4 ? "Urgent" : "High"} aria-hidden="true"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round"><path d="M6 20v-6M12 20V9M18 20V4" /></svg></span>}
-                          {t.due && t.group !== "done" && <Local>{() => <span className={`${s.due} ${dueState(t.due!, todayLocal()) === "overdue" ? s.late : ""}`}>{dueLabel(t.due!, todayLocal())}</span>}</Local>}
                           <span className={s.m}><Meta t={t} /></span><Avatar name={t.agent ?? t.person} human={!t.agent && !!t.person} />
                         </button>
                       </li>
@@ -344,8 +335,6 @@ export function Home({ ws, data, task, gs = null, mcp = "", at, full = false }: 
                 </section>
               )
             })}
-            {picked.length > 0 && <BulkBar ws={ws} picked={picked} agents={data.agents} people={data.people} offline={offline}
-                                           onDone={text => { setPicked([]); setToast({ text, undo: false }) }} onClear={() => setPicked([])} />}
             <div className={s.keys} aria-hidden="true"><span><kbd>J</kbd><kbd>K</kbd> move</span><span><kbd>A</kbd> approve</span><span><kbd>S</kbd> send back</span><span><kbd>E</kbd> edit</span><span><kbd>/</kbd> search</span><span><kbd>C</kbd> new task</span><span><kbd>Esc</kbd> close</span></div>
           </div>
         </div>
