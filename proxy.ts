@@ -1,7 +1,7 @@
 import { createServerClient } from "@supabase/ssr"
 import { NextResponse, type NextRequest } from "next/server"
 
-const appPaths = ["/home", "/tasks", "/plan", "/agents", "/activity", "/settings"]
+const appPaths = ["/home", "/tasks", "/agents", "/settings"]
 
 // Refresh the session cookie on every page load, and send people to the right side of the sign-in wall.
 export async function proxy(request: NextRequest) {
