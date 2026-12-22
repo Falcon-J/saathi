@@ -102,3 +102,10 @@ test("sign in is its own page, not a copy of sign up", async ({ page }) => {
   await expect(page.getByRole("link", { name: "Log in" })).toBeVisible()
   await expect(page.locator("canvas[aria-hidden]")).toHaveCount(1)
 })
+
+test("a guest gets the sample workspace without an account", async ({ page }) => {
+  await page.goto("/signup")
+  await page.getByRole("button", { name: "Try it without an account" }).click()
+  await expect(page).toHaveURL(/\/home$/)
+  await expect(page.getByRole("button", { name: /^SAA-1, Fix the typo in README/ })).toBeVisible()
+})

@@ -60,9 +60,9 @@ export function Landing() {
 <path d="M5 12h14M13 6l6 6-6 6" />
 </svg>
 </Link>
-<a className="btn btn-ghost btn-lg" href="#how">
-<span>See how it works</span>
-</a>
+<Link className="btn btn-ghost btn-lg" href="/signup">
+<span>Try it without an account</span>
+</Link>
 </div>
 <ul className="pts">
 <li>

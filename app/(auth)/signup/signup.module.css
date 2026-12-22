@@ -45,3 +45,7 @@
   .main { gap: 24px; }
   .inner { padding: 24px 20px; }
 }
+
+.guest { all: unset; display: block; margin: 16px auto 0; font: 500 14px/20px var(--font-geist-sans), sans-serif; color: var(--primary-text); cursor: pointer; padding: 12px 8px; margin-block: 4px -12px; border-radius: 6px; text-align: center; }
+.guest:focus-visible { outline: 2px solid var(--primary); outline-offset: -4px; }
+.guest:disabled { cursor: progress; color: var(--text-muted); }
