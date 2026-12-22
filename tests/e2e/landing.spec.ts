@@ -7,7 +7,7 @@ test("the hero says what Saathi does, and both buttons lead to sign up", async (
   page.on("pageerror", e => errors.push(e.message))
   page.on("console", m => { if (m.type() === "error") errors.push(m.text()) })
   await page.goto("/")
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Turn shared intent into clear progress.")
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Agents do the work. You say yes.")
   await expect(page.locator("#hero").getByRole("link", { name: "Create your workspace" })).toHaveAttribute("href", "/signup")
   await expect(page.locator("#hero").getByRole("link", { name: "Sign in" }).first()).toHaveAttribute("href", "/signup?signin")
   await page.locator("#hero").getByRole("link", { name: "Create your workspace" }).click()
