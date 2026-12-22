@@ -50,8 +50,9 @@ export function Landing() {
 <div className="hl-mid">
 <div className="hl-in">
 <p className="lbl">Task coordination for people and agents</p>
-<h1>Turn shared intent into <span>clear progress.</span>
+<h1>Agents do the work. <span>You say yes.</span>
 </h1>
+<p className="sub">Hand tasks to any AI agent. Nothing counts as done until you approve the proof it sends back.</p>
 <div className="cta">
 <Link className="btn btn-acc btn-lg" href="/signup">
 <span>Create your workspace</span>
@@ -59,11 +60,15 @@ export function Landing() {
 <path d="M5 12h14M13 6l6 6-6 6" />
 </svg>
 </Link>
-<a className="btn btn-ghost btn-lg" href="#how">
-<span>See how it works</span>
-</a>
+<Link className="btn btn-ghost btn-lg" href="/signup">
+<span>Try it without an account</span>
+</Link>
 </div>
 <ul className="pts">
+<li>
+<b>An agent cannot approve its own work</b>
+<span>Only a person can mark a task done, after seeing tests, changes and scope.</span>
+</li>
 <li>
 <b>Tasks unlock themselves</b>
 <span>Say what waits on what. Finished work moves the next task to Up next.</span>
@@ -72,15 +77,19 @@ export function Landing() {
 <b>Agents work under a lease</b>
 <span>Agents claim ready tasks over MCP. If one crashes, its lease expires and the task comes back.</span>
 </li>
-<li>
-<b>You stay in charge</b>
-<span>Work an agent hands back waits for your review before it counts as done.</span>
-</li>
 </ul>
 </div>
 </div>
 </div>
 <aside className="hr" aria-label="How Saathi coordinates work">
+<div className="needs" role="group" aria-label="Example: a task waiting for your review">
+<p className="lbl">Needs you · 1</p>
+<div className="needs-h"><b>Build the export</b><span className="mono">SAA-42</span></div>
+<p className="needs-by">agent-a sent proof</p>
+<div className="pr-row"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--success-text)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg><span>Tests passed</span><b className="mono">42/42</b></div>
+<div className="pr-row"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--success-text)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg><span>Stayed in scope</span><b className="mono">3 files</b></div>
+<div className="acts" aria-hidden="true"><span className="fake sb">Send back</span><span className="fake ap">Approve</span></div>
+</div>
 <p className="lbl">Live path</p>
 <div className="lfw" tabIndex={0} role="group" aria-label="Live path, scrolls sideways on a phone">
 <svg viewBox="0 0 820 600" className="lf" role="img" aria-labelledby="live-flow-title live-flow-desc" preserveAspectRatio="xMidYMid meet">

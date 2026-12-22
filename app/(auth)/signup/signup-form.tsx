@@ -20,6 +20,7 @@ export function SignupForm({ error, signin = false }: { error: string; signin?: 
   const [note, setNote] = useState(notes[error] ?? (signin ? "Use the account you signed up with." : notes.idle))
   const [invalid, setInvalid] = useState(false)
   const [sending, setSending] = useState(false)
+  const [guesting, setGuesting] = useState(false)
   const router = useRouter()
   const popup = useRef<Window | null>(null)
   const emailRef = useRef<HTMLInputElement>(null)
@@ -59,6 +60,15 @@ export function SignupForm({ error, signin = false }: { error: string; signin?: 
     if (error || !data.url) { w?.close(); return show("cancelled", notes.failed) }
     if (!w) return location.assign(data.url)
     w.location.href = data.url
+  }
+
+  // A guest is an anonymous Supabase user. The first Home load gives it the same sample workspace as anyone new.
+  async function guest() {
+    if (guesting) return
+    setGuesting(true)
+    const { error } = await supabase.current.auth.signInAnonymously({ options: { data: { full_name: "Guest" } } })
+    if (error) { setGuesting(false); return setNote(error.status === 429 ? "Too many guests right now. Try again in a minute." : "Guest mode isn't available. Sign in instead.") }
+    router.replace("/home")
   }
 
   function openAgain() {
@@ -104,6 +114,9 @@ export function SignupForm({ error, signin = false }: { error: string; signin?: 
           <button className={`${s.btn} ${s.line}`} type="submit" disabled={sending}>{sending ? "Sending…" : "Email me a link"}</button>
         </form>
       )}
+      <button className={s.guest} type="button" onClick={guest} disabled={guesting}>
+        {guesting ? "Opening a sample workspace…" : "Try it without an account"}
+      </button>
     </>
   )
 }

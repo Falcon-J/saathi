@@ -14,6 +14,10 @@ export type SettingsAction =
 // Every control on Settings. Each is one SQL function, which checks that you are an owner and keeps the last owner in place.
 export async function settingsAction(ws: string, a: SettingsAction): Promise<Result> {
   const supabase = await serverClient()
+  // Guests are anonymous sign-ins. They can't email people, so the sample workspace can't be used to send invites.
+  if ((a.kind === "invite" || a.kind === "resend") && (await supabase.auth.getUser()).data.user?.is_anonymous) {
+    return { ok: false, message: "Sign in with GitHub or email to invite people." }
+  }
   const { data, error } =
     a.kind === "rename" ? await supabase.rpc("rename_workspace", { p_ws: ws, p_name: a.name })
     : a.kind === "invite" ? await supabase.rpc("invite", { p_ws: ws, p_emails: a.emails })
